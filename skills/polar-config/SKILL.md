@@ -13,46 +13,47 @@ A billing config is one file that declares an organization's meters, benefits an
 | `polar.config.ts` | JavaScript and TypeScript projects |
 | `polar.config.json` | Every other project: Python, Go, Ruby, PHP and so on |
 
-There is no config language per programming language. A Python project uses the JSON file, plus a generated file of names for its code (Step 5).
+A Python project uses the JSON file, plus a generated file of names for its code (Step 5).
 
-A config file is one of two ways to manage a catalog. The other is the dashboard, which is how every organization works until `polar config init` turns config on. Use this skill when the project already has a config file or the user asks to manage the catalog in code. Config files are in early beta. Don't move an organization to one on your own, and don't recommend it over the dashboard: mention it when it fits, say that it is a beta, and let the user choose.
+The other way to manage a catalog is the dashboard, which every organization uses until config is turned on. Use this skill when the project has a config file or the user asks to manage the catalog in code. Config files are in early beta: don't move an organization to one on your own or recommend it over the dashboard. Mention it when it fits, say it is a beta, and let the user choose.
 
 ## Who decides what
 
 You do the engineering: write the file, run the commands, fix what they report. The user decides the business.
 
 - Never invent a product, a price, a currency, a billing interval or a benefit. Take them from the app (the pricing page, plan constants, existing checkout code) or from the user. If the app shows no pricing, ask.
-- `polar config validate` changes nothing. Run it as often as you need.
-- `polar config init`, `draft`, `publish` and `disable` change the organization. Run each only after the user has said yes to what it will do.
+- Pass `--json` to every `polar` command you run, and read its fields, not its text. Each step below lists them. Tell the user the result in your own words, with amounts as money: `price_amount: 2500` is $25.00, and a metered `unit_amount` is in cents too.
+- `validate` changes nothing. Run it as often as you need.
+- `init`, `draft`, `publish` and `disable` change the organization. Run each only after the user has said yes to what it will do.
 - Work in sandbox until the user asks for production.
 
 ## Step 1: Find the config
 
 Look for `polar.config.ts` or `polar.config.json` in the project. If there is one, go to Step 2.
 
-If there is none, `polar config init` writes it from the organization's existing meters, benefits and products. Tell the user what it does and wait for a yes:
+If there is none, `init` writes it from the organization's existing meters, benefits and products. Tell the user what it does and wait for a yes:
 
-- It turns on config for the organization. From then on products and benefits are edited in the file, not in the dashboard. `polar config disable` undoes this, but only until a second catalog version is published.
+- It turns on config for the organization. From then on products and benefits are edited in the file, not in the dashboard. `disable` undoes this, but only until a second catalog version is published.
 - Existing meters, benefits and products without an external ID get one. The config refers to them by that ID from then on.
 
-The commands in this skill need the Polar CLI. If `polar` is not installed, install it with `npm install -g @polar-sh/cli`.
+The commands in this skill need the Polar CLI: `npm install -g @polar-sh/cli`.
 
 ```bash
 polar auth whoami --json
 polar config init --sandbox --json
 ```
 
-`whoami` shows the active organization and environment. Pass `--org <slug>` when the account has several organizations.
+`whoami` returns the active `organization`, with its `slug` and `environment`, and the signed-in `environments`. Pass `--org <slug>` when the account has several organizations.
 
-If the CLI is not signed in, and the user has not already told you in `setup-polar`, ask which of these applies before going further:
+If the CLI is not signed in, and the user has not already told you in `setup-polar`, ask which of these applies:
 
 - **They have a Polar organization.** They run `polar auth login --sandbox`, which opens a browser.
-- **They want you to create one.** Polar supports the [auth.md](https://polar.sh/auth.md) spec: read <https://sandbox.polar.sh/auth.md> for sandbox or <https://polar.sh/auth.md> for production, sign up on your own, ask what to call the organization and create it with `POST /v1/organizations/` (a `name` and a `slug`). Then run this skill's commands with your access token: `POLAR_ACCESS_TOKEN=<access token> POLAR_ENVIRONMENT=sandbox polar config init --json`. Once the catalog is in place, hand the organization over with a claim: ask for the email address the user will sign in with, and put the full `verification_uri` and the `user_code` in your reply, copied exactly. After the claim, use the access token it returns; the old one stops working.
+- **They want you to create one.** Polar supports the auth.md spec: read <https://sandbox.polar.sh/auth.md> for sandbox or <https://polar.sh/auth.md> for production, sign up on your own, ask what to call the organization and create it with `POST /v1/organizations/` (a `name` and a `slug`). Then run this skill's commands with your access token: `POLAR_ACCESS_TOKEN=<access token> POLAR_ENVIRONMENT=sandbox polar config init --json`. Once the catalog is in place, hand the organization over with a claim: ask for the email address the user will sign in with, and put the full `verification_uri` and the `user_code` in your reply, copied exactly. After the claim, use the access token it returns; the old one stops working.
 - **They will create it themselves.** Send them to <https://sandbox.polar.sh/start>, then they run `polar auth login --sandbox`.
 
-`init` picks the format from the nearest project file: TypeScript with a `package.json`, JSON with a `pyproject.toml` or with neither. Pass `--format ts` or `--format json` when the project has both or the user wants the other one. For TypeScript it also installs the package the config imports.
+`init` picks the format from the nearest project file: TypeScript with a `package.json`, JSON with a `pyproject.toml` or with neither. Pass `--format ts` or `--format json` to choose. For TypeScript it also installs the package the config imports.
 
-`init` fails with "already exists" when the config file is there. That is not an error to work around: the file is the config, go to Step 2.
+`init` fails with "already exists" when the config file is there. Don't work around it: the file is the config, go to Step 2.
 
 Read the result:
 
@@ -67,7 +68,7 @@ Three rules hold in both formats:
 
 - **The external ID is the identity.** It is the key in TypeScript and the `external_id` field in JSON, and it is how Polar matches an entry to an existing resource. Changing it removes the old resource and creates a new one, so never rename one. To change what customers see, change the name.
 - **External IDs** start with a letter or digit and contain only letters, digits, `.`, `_`, `:` and `-`. Prefer snake_case: it stays a valid name in generated code.
-- **A section you leave out is left alone. A products section you include is the whole catalog:** an entry missing from a section you include is left out of the next catalog version, and `"products": []` takes every product off sale. `validate` lists these as removed, "not in config". Nothing is deleted on Polar and customers keep what they have, but treat every removal `validate` reports as something the user must have asked for. The same holds inside `settings`: see Settings below.
+- **A section you leave out is left alone. A products section you include is the whole catalog:** an entry missing from a section you include is left out of the next catalog version, and `"products": []` takes every product off sale. `validate` lists these as `removed`, with `reason: "missing"`. Nothing is deleted on Polar and customers keep what they have, but treat every removal `validate` reports as something the user must have asked for. The same holds inside `settings`: see Settings below.
 
 ### TypeScript
 
@@ -103,16 +104,16 @@ export default defineConfig({
 })
 ```
 
-- **Meters** filter events with `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like`, `notLike`, `and`, `or`, then aggregate with `.count()`, `.sum(property)`, `.avg(property)`, `.min(property)`, `.max(property)` or `.unique(property)`. `eq('name', 'api_call')` matches the event name. A config with an `events` section, which gives each event a schema, selects events with `.on(events.api_call)` instead; follow whichever the file already uses.
+- **Meters** filter events with `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like`, `notLike`, `and`, `or`, then aggregate with `.count()`, or `.sum`, `.avg`, `.min`, `.max` or `.unique` of a property. `eq('name', 'api_call')` matches the event name. A config with an `events` section (a schema per event) selects events with `.on(events.api_call)` instead; follow whichever the file uses.
 - **Benefits** are `flag(name)`, a feature the app checks, or `credits(name).meter(key).units(n)`, usage included before a metered price charges. Add `.rollover()` to carry unused credits over.
 - **Products** take `.prices(...)`, then `.recurring('monthly')`, `.recurring('yearly')`, `.recurring(3, 'months')` or `.once()`, and optionally `.grants([...])`, `.trial(14, 'days')` and `.description(text)`.
 - **Prices** are `free()`, `fixed()`, `seats()`, `units()` and `meter(key)`. Tiered prices use `.graduated(...)` or `.volume(...)` with `tier()`. A product takes at most one fixed or free price, one seat-based or unit-based price, and one price per meter; anything else is a type error.
 
-The package is fully typed. For anything not shown here, read its type declarations in `node_modules` rather than guessing: a wrong helper is a type error, and a reference to a meter or benefit key that does not exist is one too.
+The package is fully typed. For anything not shown here, read its type declarations in `node_modules` rather than guessing: a wrong helper or an unknown meter or benefit key is a type error.
 
 ### Settings
 
-`settings` holds what applies to the whole organization, in four groups: `payments` (the default `currency`, and `tax`: `location`, `inclusive` or `exclusive`), `subscriptions`, `customerPortal` and `customerNotifications`. Keys are camelCase in TypeScript (`allowMultipleSubscriptions`) and snake_case in JSON (`allow_multiple_subscriptions`). Settings take effect on `publish`.
+`settings` holds organization-wide settings in four groups: `payments` (the default `currency`, and `tax`: `location`, `inclusive` or `exclusive`), `subscriptions`, `customerPortal` and `customerNotifications`. Keys are camelCase in TypeScript (`allowMultipleSubscriptions`) and snake_case in JSON (`allow_multiple_subscriptions`). Settings take effect on `publish`.
 
 - **A file with `settings` describes every setting.** One it leaves out goes back to its default, and `validate` shows that reset as a change. A file with no `settings` section leaves the organization's settings alone.
 - **`init` and `reset` write only the settings that differ from their default**, and an empty `settings` when none do. So a short or empty section is correct: never delete the section or a line in it to tidy up, and never add a setting the user did not ask for.
@@ -129,10 +130,7 @@ The file is one object. Each section is a list, and each entry carries its `exte
     {
       "external_id": "api_calls",
       "name": "API calls",
-      "filter": {
-        "conjunction": "and",
-        "clauses": [{ "property": "name", "operator": "eq", "value": "api_call" }]
-      },
+      "filter": { "conjunction": "and", "clauses": [{ "property": "name", "operator": "eq", "value": "api_call" }] },
       "aggregation": { "func": "count" }
     }
   ],
@@ -166,26 +164,18 @@ The file is one object. Each section is a list, and each entry carries its `exte
         { "amount_type": "metered_unit", "price_currency": "usd", "meter": "api_calls", "unit_amount": "0.2" }
       ],
       "benefits": ["priority_support", "included_calls"]
-    },
-    {
-      "external_id": "credit_pack",
-      "name": "5,000 API calls",
-      "prices": [{ "amount_type": "fixed", "price_currency": "usd", "price_amount": 900 }],
-      "benefits": []
     }
   ]
 }
 ```
 
-**Money is in cents, and this is where JSON configs go wrong.** There are no helpers like `usd(29)`, so check every amount twice.
+**Money is in cents, and this is where JSON configs go wrong.** There are no helpers like `usd(29)`, so check every amount twice, and read each one back against what the user said.
 
 | Field | Written as | Example |
 | --- | --- | --- |
 | `price_amount` on a fixed price | Whole cents, a number. `0` is free. | `2900` is $29.00 |
 | `unit_amount` on a metered or tiered price | Cents per unit, a string, fractions allowed | `"0.2"` is $0.002 per call, so $2 per 1,000 |
 | `cap_amount` | Whole cents, a number | `10000` caps the charge at $100.00 |
-
-`validate` prints amounts as money (`$29 per month`, `$2 per 1,000`). Run `polar config validate` without `--json` once to see them, and read each one back against what the user said: the JSON output only has the raw numbers.
 
 - **Meters.** `filter` holds `clauses` joined by `conjunction` (`and` or `or`). A clause has a `property`, an `operator` (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like`, `not_like`) and a `value`. The property `name` is the event name; any other property is read from the event's metadata. `aggregation` is `{ "func": "count" }`, or `sum`, `avg`, `min`, `max` or `unique` with a `"property"`. `unit` is optional: `scalar` (the default), `token`, or `custom` with a `custom_label`.
 - **Benefits.** `type` is `feature_flag`, a feature the app checks, or `meter_credit`, usage included before a metered price charges, with `properties` naming the `meter`, the `units` and whether unused units `rollover`.
@@ -194,7 +184,7 @@ The file is one object. Each section is a list, and each entry carries its `exte
 - **Tiers** (for `metered_tiers`, `seat_based` and `unit_based`) go in `"tiers": { "type": "graduated", "tiers": [...] }`, with `volume` as the other type. Each tier has a `unit_amount` and a `bound`, the last unit it covers; the last tier has no `bound`.
 - **Several currencies.** Add one price object per currency. Every currency must have the same set of price types.
 
-Keys the format does not know are rejected, and so are comments and trailing commas. For anything not shown here, write your best guess and run `polar config validate`: an error names the field and lists the values it accepts. When the organization already has resources, the entries `init` wrote are the most reliable examples.
+Unknown keys, comments and trailing commas are rejected. For anything not shown here, write your best guess and run `validate`: an error names the field and lists the values it accepts. When the organization already has resources, the entries `init` wrote are the most reliable examples.
 
 ## Step 3: Validate, fix, show
 
@@ -202,11 +192,12 @@ Keys the format does not know are rejected, and so are comments and trailing com
 polar config validate --json
 ```
 
-- `entries` lists each resource with an `action` of `created`, `updated`, `unchanged` or `removed`, and for a change the `diff` of each field, `before` and `after`.
-- `issues` lists problems with a `severity`, the `path` of the entry (`meters.tokens.name`), a `message` and the `location` in the file.
-- `draft` is there when the organization has an unpublished draft: `drift` lists changes in the file that the draft lacks, `conflicts` lists changes the draft has that the file lacks (see Step 4).
+- `entries` lists each resource by `section` and `id`, with an `action` of `created`, `updated`, `unchanged` or `removed`, and for a change the `diff` of each `field`, `before` and `after`.
+- `issues` lists problems with a `severity` (`error` or `warning`), a `code`, the `path` of the entry (`meters.tokens.name`), a `message` and the `location` in the file.
+- `live` is the live catalog, as `id` and `name` (its version), or `null`.
+- `draft` is the unpublished draft, or `null`: `drift` lists changes in the file that the draft lacks (`null` when the file has errors), `conflicts` changes the draft has that the file lacks (Step 4).
 
-Fix every issue with severity `error` in the file and validate again. Show warnings to the user. "No events with this name have been received yet" is expected until the app sends that event; check the event name for a typo, then move on.
+Fix every issue with severity `error` in the file and validate again. Show every warning to the user and act on it. "No events with this name have been received yet" is expected until the app sends that event; check the event name for a typo, then move on. `new_version_id` means publishing gives an existing product, benefit or meter a new Polar ID: its `message` names the current ID and the external ID to use instead (Step 5).
 
 If `validate` reports a change to something you did not touch, the file is out of date with Polar. Stop and show the user instead of drafting over it.
 
@@ -221,40 +212,28 @@ polar config draft --confirm --json
 polar config publish --confirm --json
 ```
 
-- `draft` saves meters, benefits, products and settings to the draft catalog, and nothing a customer sees changes yet.
-- `publish` makes the draft live: new checkouts sell it. Existing customers stay on the version they bought.
+Their output says what happened; no need to validate again to confirm:
 
-With `--json`, these fields say what happened, so there is no need to run `validate` again to confirm:
+- `draft` saves the file to the draft catalog; nothing a customer sees changes yet. `status` is `applied`, `rejected` (the file has errors, in `issues`) or `conflict` (below). With `applied`, `entries` are as in `validate`, `issues` holds any warnings and `draft` is the draft catalog as `id` and `name`.
+- `publish` makes the draft live: new checkouts sell it. Existing customers stay on the version they bought. `published` is `true` when the draft went live, `false` when there was none. `live` is the live catalog, whose `name` is its version (`v1`, `v2`, ...), and `draft` is now `null`. There is no `status` or `version`.
 
-| Command | Field | Meaning |
-| --- | --- | --- |
-| `draft` | `status` | `applied`, `rejected` (the file has errors, listed in `issues`) or `conflict` (see below) |
-| `draft` | `entries` | With `applied`: one entry per resource, with its `section`, `id`, `action` (`created`, `updated`, `unchanged` or `removed`) and `diff` |
-| `draft` | `draft` | With `applied`: the draft catalog as `id` and `name`, when Polar returned one |
-| `publish` | `published` | `true` when the draft went live, `false` when there was no draft to publish |
-| `publish` | `live` | The live catalog after the command, as `id` and `name`. The name is its version (`v1`, `v2`, ...) |
-| `publish` | `draft` | The draft that is left: `null` after a publish |
-| `publish` | `drift` | Changes in the file that the published draft did not have, or `null` when no config file was compared |
+`draft` stops with `"status": "conflict"` when the draft on Polar has changes the local file lacks, such as a teammate's change drafted from a copy of the file they have not committed. Carrying on would throw those away. `conflicts` lists them like `entries`: `action` is what the draft did, and `diff` goes from the file's value (`before`) to the draft's (`after`). Don't pick a way out yourself: show the user that list and ask which of these they want.
 
-There is no top-level `version` or `status` on `publish`: read `published` and `live.name`.
+- `polar config draft --force --confirm --json` makes the draft on Polar match the local file and discards the other changes.
+- `polar config reset --confirm --json` rewrites the local file to match Polar: the draft when there is one, the live catalog otherwise (`source`). It replaces the whole file, so comments and anything not on Polar are lost.
 
-Normally `draft` just updates the draft. It stops with a conflict when the draft on Polar contains changes that the local config file does not have, for example because a teammate drafted a change from their own copy of the file and has not committed it. Carrying on would throw their changes away. With `--json` the result has `"status": "conflict"` and a `conflicts` list: each entry has the resource's `section` and `id`, an `action` (`created`, `updated` or `removed`: what the draft did to it) and a `diff` from the file's value (`before`) to the draft's (`after`). Do not pick a way out on your own: show the user that list and ask which of these they want.
-
-- `polar config draft --force` makes the draft on Polar match the local file and discards the other changes.
-- `polar config reset` rewrites the local config file to match what is on Polar: the draft when there is one, the live catalog otherwise. It replaces the whole file, so comments and anything that is not on Polar are lost. Without a terminal it needs `--confirm`, like the other commands that change something.
-
-`publish` needs the owner or admin role. "You don't have permission to publish the catalog" means the signed-in user can draft but not publish: tell them an owner or admin has to.
+`publish` needs the owner or admin role. If it says "You don't have permission to publish the catalog", tell the user an owner or admin has to publish.
 
 Between `draft` and `publish`, four things look wrong and are not:
 
-- `validate` still lists the drafted changes, because it compares the file with the live catalog. Once the draft has them it says so and points to `publish`; with `--json`, `draft.drift` is empty.
+- `validate` still lists the drafted changes in `entries`, because it compares the file with the live catalog. `draft.drift` is empty once the draft has them.
 - `draft` run again reports the same entries as created or updated.
-- A meter that is new in the draft does not count usage until `publish`. A customer's balance for it does not move while the catalog is only a draft, so publish before you test usage.
-- Each `publish` makes a new catalog version (`v1`, `v2`, ...). A product that changed gets a new ID on Polar and the old one stays for the customers who bought it, which is why application code uses external IDs (Step 5).
+- A meter new in the draft counts no usage, and moves no customer's balance, until `publish`: publish before you test usage.
+- Each `publish` makes a new catalog version (`v1`, `v2`, ...) and gives a changed product a new ID on Polar. The old one stays for its customers, which is why code uses external IDs (Step 5).
 
-`publish` ships the draft, not the file. If the file changed after the last `draft`, run `draft` again first. To check, run `polar config publish` without `--confirm` and without `--json`: it prints a "Not in the draft" section listing what differs, then stops for confirmation. Without a terminal it exits with an error at that point, which is expected. Publish with `--confirm` only when that section is absent. If the user took a change back after it was drafted, say so and show them that section; do not publish over it.
+`publish` ships the draft, not the file. Before publishing, run `validate` and publish only when `draft.drift` is `[]`. If it lists changes, the file changed after the last `draft`: run `draft` again first. If the user took a change back after it was drafted, it shows up there too: say so and show them; do not publish over it.
 
-Production is a separate organization with its own catalog. When the user asks for it, have them run `polar auth login --production`, check `polar auth whoami --json`, then repeat Step 3 and Step 4 with the same file.
+When the user asks for production, a separate organization with its own catalog, have them run `polar auth login --production`, check `polar auth whoami --json`, then repeat Steps 3 and 4 with the same file.
 
 ## Changing and retiring
 
@@ -263,8 +242,8 @@ Production is a separate organization with its own catalog. When the user asks f
 | Rename what customers see | Change the name. Keep the key. |
 | Change a price | Edit it, draft and publish. Existing subscribers keep their price. |
 | Stop selling a product | Mark it deprecated, draft and publish. Don't delete the entry: a product with active subscriptions that is missing from the file is an error. |
-| Change what a meter counts | Once a meter has billed usage, Polar rejects a change to its filter or aggregation, and `validate` reports it. Add a new meter under a new key and deprecate the old one. |
-| Clean up the file | Run `polar config prune`. It removes deprecated entries nothing uses any more and changes nothing on Polar. |
+| Change what a meter counts | Polar rejects a change to the filter or aggregation of a meter that has billed usage. Add a new meter under a new key and deprecate the old one. |
+| Clean up the file | Run `polar config prune --confirm --json`. It removes deprecated entries nothing uses any more and changes nothing on Polar. `entries` lists every deprecated one with its `customers_count` and `referenced_by`; `removed` says whether the file changed. |
 
 Deprecate with `.deprecated()` in TypeScript and `"deprecated": true` in JSON. A deprecated entry stays for the customers who have it, and nothing new can use it. A live product cannot grant a deprecated benefit: take the benefit out of the product's list first.
 
@@ -275,10 +254,10 @@ Application code refers to the config by external ID: the product to sell, the b
 With a JSON config, generate them:
 
 ```bash
-polar config generate
+polar config generate --json
 ```
 
-It writes one file next to the config with the external IDs and event names as constants and types. For a Python project that is `polar_types.py`:
+It writes one file (`file`, with `status` `written` or `unchanged`) next to the config with the external IDs and event names as constants and types. For a Python project that is `polar_types.py`:
 
 ```python
 from polar_types import Benefits, Events, Meters, Products
@@ -328,8 +307,8 @@ Keep `catalog_status: "live"` when fetching by external ID: without it the list 
 
 ## Step 6: Review and release from CI
 
-Once the config is in the repository, CI can show every pricing change on its pull request and save or publish it when the pull request merges. Set this up only when the user asks for it, with the `polar-config-ci` skill.
+Once the config is in the repository, CI can show every pricing change on its pull request and save or publish it when it merges. Set this up only when the user asks, with the `polar-config-ci` skill.
 
 ## After the catalog is live
 
-To sell the products, hand off to the `polar-integration` skill for the Checkout, Customer Portal and Webhooks endpoints, and to `polar-testing` to try them in sandbox. Follow "Projects with a billing config" in its Checkout recipe, so the app sells by external ID. That skill is written for TypeScript. In another language, build the same three endpoints from the SDK's documentation and the [API reference](https://polar.sh/docs/api-reference), using the external IDs from Step 5.
+To sell the products, hand off to `polar-integration` for the Checkout, Customer Portal and Webhooks endpoints, following "Projects with a billing config" in its Checkout recipe so the app sells by external ID, and to `polar-testing` to try them in sandbox. `polar-integration` is written for TypeScript; in another language, build the same endpoints from the SDK docs and the [API reference](https://polar.sh/docs/api-reference), with the external IDs from Step 5.

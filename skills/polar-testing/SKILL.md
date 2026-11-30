@@ -113,17 +113,17 @@ If `.env` already has a `POLAR_WEBHOOK_SECRET` line, replace it instead of appen
 ### Send test events
 
 ```bash
-polar webhook trigger order.paid
+polar webhook trigger order.paid --json
 ```
 
-`trigger` sends a sample event through the running `listen`. When your handler doesn't accept it (a non-2xx response, a connection error, or a redirect), it prints the handler's response body and exits with status 1. Read that output, fix the handler, and run the same command again until it exits with 0.
+`trigger` sends a sample event through the running `listen`. When your handler doesn't accept it (a non-2xx response, a connection error, or a redirect), it exits with status 1. Read `delivery`: `status` is the handler's HTTP status, `body` its response and `failure` a connection error. Fix the handler and run the same command again until it exits with 0.
 
 A redirect usually means auth middleware is intercepting the webhook route. Exclude the route from it: Polar never follows redirects when delivering webhooks.
 
 ```bash
 polar webhook trigger --list --json                     # every event you can send
-polar webhook trigger order.paid --override data.customer.email=jane@example.com
-polar webhook trigger order.paid --seed 7               # the same IDs on every run
+polar webhook trigger order.paid --json --override data.customer.email=jane@example.com
+polar webhook trigger order.paid --json --seed 7        # the same IDs on every run
 ```
 
 `--override` takes `path=value` and can be repeated. The API rejects paths that don't exist in the payload.

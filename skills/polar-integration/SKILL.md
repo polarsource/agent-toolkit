@@ -326,7 +326,7 @@ With the dev server running, forward events with the Polar CLI and send one (set
 
 ```bash
 polar webhook listen 3000/api/polar/webhook   # keep it running in the background
-polar webhook trigger order.paid              # exits 1 and prints the response when the handler fails
+polar webhook trigger order.paid --json       # exits 1 when the handler fails; delivery has its response
 ```
 
 Locally, `POLAR_WEBHOOK_SECRET` is the secret from `polar webhook listen --print-secret`.
