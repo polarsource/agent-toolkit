@@ -212,6 +212,8 @@ If `validate` reports a change to something you did not touch, the file is out o
 
 Then tell the user in plain words what would be created, updated and removed, with the old and new value of every price that changes.
 
+When an existing product, benefit or meter is updated, publishing gives it a new Polar ID. Before you show the plan, search the app for its current ID: an env variable such as `POLAR_PRODUCT_ID`, or the ID itself in code or `.env` files. If the app uses one, say in the plan that publishing will break that code, and include switching it to the external ID (Step 5) as part of the change, so the user's yes covers both.
+
 ## Step 4: Draft, then publish
 
 Ask before each command. `--confirm` skips the CLI's own question, which a shell without a terminal cannot answer, so the user's yes to you is the confirmation.
@@ -278,13 +280,13 @@ Events.api_call       # "api_call", from the meters' filters
 - Run it again after every change to the config, and commit the file. `polar config generate --check` writes nothing and fails when the file is missing or out of date; add it to CI, with the same `--out` if you used one.
 - Never edit the generated file.
 
-The API takes external IDs directly from version 2027-01, so the app never stores Polar's own IDs. Import the client from `polar.v2027_01` in Python or `@polar-sh/sdk/2027-01` in TypeScript, and pass the generated names where you have them, such as `external_products=[Products.pro]`.
+The API takes external IDs directly from version 2027-01. Import the client from `polar.v2027_01` in Python or `@polar-sh/sdk/2027-01` in TypeScript, and pass the generated names where you have them, such as `external_products=[Products.pro]`.
 
 ### Never store a Polar ID for something in the config
 
-Products, benefits, meters and custom fields are versioned: publishing a change to one creates a new version with a new Polar ID, while the external ID stays the same (for a custom field, its slug). A stored Polar ID goes stale at the next change: a checkout created with an old product ID fails with "Product is no longer sold", and an old benefit or meter ID no longer matches what new customers get.
+Products, benefits, meters and custom fields are versioned: each published change gives one a new Polar ID; its external ID (a custom field's slug) stays the same. A stored Polar ID goes stale: a checkout with an old product ID fails with "Product is no longer sold", and an old benefit or meter ID won't match what new customers get.
 
-Never put the Polar ID of a product, benefit or meter in the app's code, config or env file (no `POLAR_PRODUCT_ID`), and never paste in the new ID after a publish. Name it by its external ID, and Polar resolves it to the version on sale:
+Never keep one in the app's code, config or env file (no `POLAR_PRODUCT_ID`) or paste in the new ID after a publish. Pass the external ID; Polar resolves it to the version on sale:
 
 | The app wants to | Pass |
 | --- | --- |
@@ -303,13 +305,13 @@ const { items } = await polar.products.list({ external_id: "pro", catalog_status
 const pro = items[0]; // the version on sale, or undefined when "pro" is not live
 ```
 
-In Python: `polar.products.list(external_id=Products.pro, catalog_status="live").items`. The access token needs the matching read scope, such as `products:read`.
+In Python: `polar.products.list(external_id=Products.pro, catalog_status="live").items`. The token needs a read scope, such as `products:read`.
 
-Keep `catalog_status: "live"` when fetching by external ID: without it the list also returns retired versions and a drafted one, and `is_archived: false` does not drop them.
+Keep `catalog_status: "live"`: without it the list also returns retired and drafted versions, even with `is_archived: false`.
 
-- **Compare external IDs on what Polar returns.** Subscriptions, orders and benefit grants stay on the version the customer bought, so old Polar IDs on them are expected. Check a customer's plan with `subscription.product.external_id`. Customer state lists grants and meters by `benefit_id` and `meter_id` only, so filter by `external_benefit_id` or `external_meter_id` instead of matching a stored ID.
-- **Custom fields.** `custom_field_data` is keyed by slug, which never changes, so read values by slug.
-- **Checkout links.** Prefer a checkout session per purchase. For a checkout link, keep only its URL: publish points existing links at the new version. Creating a link takes product IDs only, so fetch the current one first, as above.
+- **Compare external IDs on what Polar returns.** Subscriptions, orders and grants keep the version bought, so their Polar IDs may be old: check a plan with `subscription.product.external_id`. Customer state has only `benefit_id` and `meter_id`, so filter by `external_benefit_id` or `external_meter_id` instead.
+- **Custom fields.** `custom_field_data` is keyed by slug, which never changes.
+- **Checkout links.** Prefer a checkout session per purchase. For a link, keep only its URL, which publish points at the new version. Creating one takes product IDs only, so fetch the current one first.
 
 ## Step 6: Review and release from CI
 
