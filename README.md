@@ -29,7 +29,7 @@ Both servers use OAuth. Nothing connects until you sign in to Polar and authoriz
 | `polar-config` | Manages the catalog as code: writes and edits a billing config file in TypeScript or JSON, and validates, drafts and publishes it with the Polar CLI (`polar config validate`, `polar config draft`, `polar config publish`). |
 | `polar-config-ci` | Sets up CI for a billing config: comments the changes on each pull request and drafts or publishes them on merge, in GitHub Actions or Buildkite. |
 | `polar-testing` | Tests an integration against the sandbox: test cards, local webhooks with the Polar CLI (`polar webhook listen`, `polar webhook trigger`), mocks and CI. |
-| `polar-migration` | Guides a migration to Polar: Polar's assisted migration from Stripe Billing, or recreating the catalog and moving customers from Paddle, Lemon Squeezy and others. |
+| `polar-migration` | Guides a migration to Polar: Polar's assisted migration from Stripe Billing or Lemon Squeezy, or recreating the catalog and moving customers from Paddle and others. |
 
 ## Installation
 
@@ -110,7 +110,7 @@ The skills also ask your agent to run commands and write code that talk to these
 - **Polar API** (`api.polar.sh`, `sandbox-api.polar.sh`): the integration code, tests and Polar CLI commands the skills set up call it with your own access token or CLI login.
 - **Polar CLI telemetry** (PostHog): `setup-polar` and `polar-testing` install the [Polar CLI](https://polar.sh/docs/integrate/cli/introduction), which sends one anonymous event per command, such as the command name, duration, CLI version and OS. It never sends access tokens, organization IDs, URLs or payloads. Opt out with `POLAR_CLI_TELEMETRY_OPTOUT=1`.
 - **npm registry**: to install `@polar-sh/cli` and `@polar-sh/sdk`.
-- **Your current payment provider** (Stripe, Paddle or Lemon Squeezy): `polar-migration` may read your existing billing code and data with your own API keys to map customers and products to Polar. Stripe migrations themselves run in Polar's dashboard.
+- **Your current payment provider** (Stripe, Paddle or Lemon Squeezy): `polar-migration` may read your existing billing code and data with your own API keys to map customers and products to Polar. Stripe and Lemon Squeezy migrations themselves run in Polar's dashboard.
 
 ## Support
 

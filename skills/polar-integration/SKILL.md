@@ -316,7 +316,7 @@ export async function handleWebhook(request: Request): Promise<Response> {
 ### Critical details
 
 1. **Use the raw request body** for `validateEvent`. If your framework parsed JSON for you (Express's `express.json()`, Fastify's default body parser), the signature check fails on the re-serialized JSON.
-2. **Respond within 2 seconds.** Polar times out after 10 seconds, retries failed deliveries up to 10 times, and disables the endpoint after 10 consecutive failures. Persist or enqueue the event, return 2xx, and do slow work (email, provisioning) in a background job.
+2. **Respond within 2 seconds.** Polar times out after 10 seconds, makes up to 10 delivery attempts per event, and disables the endpoint after 10 consecutive events fail every attempt. Persist or enqueue the event, return 2xx, and do slow work (email, provisioning) in a background job.
 3. **Idempotency.** Polar may redeliver. Deduplicate on the `webhook-id` header — it's unique per delivery and reused on retries. Don't dedupe on `event.data.id`: that's the resource ID and is shared across distinct events about the same resource (e.g. `order.created` and `order.paid`).
 4. **Keep the route public.** Polar doesn't follow redirects, so a route behind auth middleware that redirects to a login page fails every delivery. The signature is the authentication.
 

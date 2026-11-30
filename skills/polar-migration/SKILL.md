@@ -1,7 +1,7 @@
 ---
 name: polar-migration
 description: |
-  Guide for migrating to Polar from other payment platforms (Stripe Billing, Paddle, Lemon Squeezy). Use this skill when: (1) Planning a migration from another payment provider to Polar; (2) Moving customers, subscriptions and saved cards with Polar's Stripe migration; (3) Running both billing systems during the transition; (4) Mapping products and pricing between platforms; (5) Updating webhook and access handling for migrated subscriptions; (6) Communicating the migration to customers; (7) Testing the migration in sandbox first.
+  Guide for migrating to Polar from other payment platforms (Stripe Billing, Paddle, Lemon Squeezy). Use this skill when: (1) Planning a migration from another payment provider to Polar; (2) Moving customers, subscriptions and saved cards with Polar's Stripe or Lemon Squeezy migration; (3) Running both billing systems during the transition; (4) Mapping products and pricing between platforms; (5) Updating webhook and access handling for migrated subscriptions; (6) Communicating the migration to customers; (7) Testing the migration in sandbox first.
 ---
 
 # Polar Migration Guide
@@ -11,7 +11,8 @@ description: |
 ## Pick the path
 
 - **From Stripe:** use Polar's assisted migration under **Settings → Migrations**. Polar imports products, prices and customers, Stripe copies saved cards straight to Polar's payment processor, and Polar switches each subscription over with the same paid period. Most customers don't need to do anything. The organization must be ready to sell before it can start a migration.
-- **From Paddle, Lemon Squeezy or anything else:** there's no automated migration. Contact Polar support first, then follow "Other providers" below. Customers move by checking out again on Polar.
+- **From Lemon Squeezy:** use the same assisted migration under **Settings → Migrations**. Polar imports products, discounts and customers, sets up license keys, files and links as benefits, and switches each subscription once Lemon Squeezy has copied saved cards to Polar. Customers keep their license key. Lemon Squeezy stops processing payments on March 31, 2027. See "From Lemon Squeezy" below.
+- **From Paddle or anything else:** there's no automated migration. Contact Polar support first, then follow "Other providers" below. Customers move by checking out again on Polar.
 
 ## Rules for every migration
 
@@ -76,9 +77,19 @@ Expect `subscription.updated`, `subscription.migrated` and `customer.state_chang
 
 Run the switch from the dashboard. It can't be undone, and subscriptions renewing within 24 hours stay on Stripe until the next attempt. Afterwards, check that every moved subscription bills only in Polar and maps to one customer and entitlement. Retire Stripe checkout and subscription code only once no subscriptions renew there.
 
-Limits to know up front: Stripe Connect platform accounts and Stripe accounts in India can't use the automated flow. Subscriptions sold through Stripe Managed Payments, and those with multiple items, a quantity above 1, or a past-due, unpaid or paused status, need attention or stay on Stripe. Only cards are copied, real card copies need live Stripe accounts, and the Stripe key mode must match the Polar environment.
+Limits to know up front: Stripe accounts in India can't use the automated flow, and for a Stripe Connect platform only the subscriptions on its own account move. Subscriptions sold through Stripe Managed Payments, and those with more than one item (except a plan with one add-on), a quantity above 1, or a past-due, unpaid or paused status, need attention or stay on Stripe. Only cards are copied, real card copies need live Stripe accounts, and the Stripe key mode must match the Polar environment.
 
 For a full assessment, Polar's guide includes a [coding assistant prompt](https://polar.sh/docs/migrate#coding-assistant-prompt) that produces a migration plan and reconciliation contract before any code changes.
+
+## From Lemon Squeezy
+
+Follow [Polar's Lemon Squeezy guide](https://polar.sh/docs/migrate-lemon-squeezy). The rules above apply. The application's part differs from Stripe in three ways:
+
+- **Ship a license key update before switching any subscription.** A subscriber's key moves to Polar at the switch, so the app must check keys with Polar first: `POST /v1/customer-portal/license-keys/validate` with the `key` and the Polar `organization_id`. A `200` is valid. A `404` whose `detail` is `License key is no longer active.` or `License key has expired.` is invalid: don't ask Lemon Squeezy, because after a refund on Polar the key often still works there. Any other `404` means Polar doesn't have the key yet, so run the existing Lemon Squeezy check. Treat any other answer as an outage, not an invalid key. A saved Lemon Squeezy `instance_id` works as Polar's `activation_id`.
+- **Lemon Squeezy sees the switch as a cancellation.** Turn off its cancellation email, and make the `subscription_cancelled` and `subscription_expired` handlers ignore switched subscriptions. Handle Polar's `subscription.migrated` (`provider` is `lemon_squeezy`) as the cutover signal, as for Stripe.
+- **Past one-time buyers get their benefits when the benefits are set up**, which sends `benefit_grant.created`. Don't treat those as new sales.
+
+Subscriptions renewing within 24 hours stay on Lemon Squeezy; switch them again after that renewal. PayPal, Link and Cash App Pay can't move, and India-issued cards move without their mandate. Those subscriptions still switch, and if the first renewal on Polar fails, Polar asks the customer for new payment details. Never ask them to check out again.
 
 ## Other providers
 
@@ -120,6 +131,7 @@ License keys can't be imported. Keep validating existing keys against the old pr
 ## Communicating with customers
 
 - **Stripe migration:** no action is needed from customers. Polar adds a notice about the move to its first billing emails, such as the first renewal receipt. If you want customers to hear about it from you first, send a short heads-up before switching.
+- **Lemon Squeezy migration:** Polar sends no separate email. The first renewal reminder and receipt from Polar say that billing moved. Customers whose payment method can't move can update it in the customer portal after the switch.
 - **Other providers:** customers need to check out again. Tell them plainly that they'll enter their card on Polar, when they'll be charged, and that the old subscription ends at the end of its paid period.
 
 ## Testing
