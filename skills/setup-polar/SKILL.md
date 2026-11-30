@@ -103,7 +103,7 @@ Store the returned product ID for checkout integration.
 
 ### Step 6: Generate Integration Code
 
-Hand off to the `polar-integration` skill to generate the Checkout, Customer Portal, and Webhooks endpoints for the framework selected in Step 3. That skill has the canonical, framework-agnostic recipes plus per-framework variations.
+Hand off to the `polar-integration` skill to generate the Checkout, Customer Portal, and Webhooks endpoints for the framework selected in Step 3. Step 7 says when the Webhooks endpoint can be left out. That skill has the canonical, framework-agnostic recipes plus per-framework variations.
 
 Before invoking it, make sure the user has these environment variables ready (use whatever loader their framework provides):
 
@@ -129,6 +129,8 @@ Without the CLI, create the token in the sandbox or production dashboard: Settin
 Pass along the product ID from Step 5, or the product's external ID with a config file, so checkout links can be tested in Step 8.
 
 ### Step 7: Set Up Webhooks
+
+Not every app needs webhooks. They keep the app's own copy of billing state in sync: a plan column, access flags, credits stored in its database. An app that reads the customer's subscriptions, benefits or meter balance from Polar whenever it needs them has nothing to sync: leave out the Webhooks endpoint in Step 6, skip this step and the webhook check in Step 8, and tell the user why.
 
 Start the dev server, then follow `polar-testing` ("Local Webhook Testing") to forward webhooks to it with the Polar CLI. It needs no tunnel and no dashboard endpoint:
 
