@@ -15,7 +15,7 @@ A billing config is one file that declares an organization's meters, benefits an
 
 There is no config language per programming language. A Python project uses the JSON file, plus a generated file of names for its code (Step 5).
 
-A config file is one of two ways to manage a catalog. The other is the dashboard, which is how every organization works until `polar config init` turns config on. Use this skill when the project already has a config file or the user asks to manage the catalog in code. Don't move an organization to a config file on your own: suggest it when it fits, and let the user choose.
+A config file is one of two ways to manage a catalog. The other is the dashboard, which is how every organization works until `polar config init` turns config on. Use this skill when the project already has a config file or the user asks to manage the catalog in code. Config files are in early beta. Don't move an organization to one on your own, and don't recommend it over the dashboard: mention it when it fits, say that it is a beta, and let the user choose.
 
 ## Who decides what
 
