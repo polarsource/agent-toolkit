@@ -42,7 +42,7 @@ polar auth whoami --json
 polar config init --sandbox --json
 ```
 
-`whoami` shows the active organization and environment. Pass `--org <slug>` when the account has several organizations.
+`whoami` shows the active organization and environment. When the account has several organizations, run `polar auth org <slug>` once to make one active for every command; `--org <slug>` overrides it for a single command. The config file does not record which organization it belongs to, so before `draft` or `publish` check that `whoami` shows the right one, and ask the user when you cannot tell.
 
 If the CLI is not signed in, and the user has not already told you in `setup-polar`, ask which of these applies before going further:
 
