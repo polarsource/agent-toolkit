@@ -50,10 +50,10 @@ First, check if the Polar MCP server is available by listing organizations: call
 Otherwise, set it up with the Polar CLI. Install it with `npm install -g @polar-sh/cli`, then run:
 
 ```bash
-polar agent setup
+polar agent setup --json
 ```
 
-It installs the Polar plugin, with the MCP server and these skills, for Claude Code, Codex and Cursor. Run from inside one of them, it sets up only that agent and asks nothing. `polar agent setup --status` shows what is set up without changing anything.
+It installs the Polar plugin, with the MCP server and these skills, for Claude Code, Codex and Cursor. Run from inside one of them, it sets up only that agent and asks nothing. `steps` lists what it did, each with an `outcome` (`installed`, `updated`, `unchanged` or `failed`). `polar agent setup --status --json` shows what is set up without changing anything.
 
 For any other agent, connect the MCP server by following the [Polar MCP guide](https://polar.sh/docs/integrate/mcp).
 
@@ -137,7 +137,7 @@ Start the dev server, then follow `polar-testing` ("Local Webhook Testing") to f
 1. If you skipped it in Step 6, install the CLI and ask the user to run `polar auth login --sandbox`, which opens a browser.
 2. Save the local signing secret to `.env` with `polar webhook listen --print-secret`, then restart the dev server.
 3. Start `polar webhook listen <port>/<webhook-path>` in the background, using the path from the route generated in Step 6. Pass `--org <id from Step 4>` if the account has several organizations.
-4. Run `polar webhook trigger order.paid`. Success is exit 0 with a `Response 2xx` line. On a failure it prints the handler's response and exits with status 1; fix the handler and repeat. If it only says the event was forwarded by your `polar webhook listen` terminal, check the `listen` output.
+4. Run `polar webhook trigger order.paid --json`. Success is exit 0 with a 2xx `delivery.status`. On a failure it exits with status 1, and `delivery.body` or `delivery.failure` says why; fix the handler and repeat. If there is no `delivery`, check the `listen` output.
 
 When deploying, create a webhook endpoint for the public URL in the dashboard (Settings → Webhooks) or with MCP (`url`, `format: "raw"` and the `events`: `order.paid`, `subscription.created` and `subscription.canceled`). Use that endpoint's secret as `POLAR_WEBHOOK_SECRET` in the deployed environment. The MCP response contains the secret, so tell the user where to copy it rather than repeating it.
 
