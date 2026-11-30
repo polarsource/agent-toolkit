@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+- `setup-polar` suggests managing the catalog in the dashboard and offers the config file as a beta option, instead of leaving the choice of a recommendation to the agent.
+- `polar-config` says that config files are in early beta and does not recommend one over the dashboard.
+
 ## 0.3.1
 
 - `polar-migration` covers Polar's assisted Lemon Squeezy migration, including the license key check to ship before switching, instead of saying Lemon Squeezy has no automated migration.

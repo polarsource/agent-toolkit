@@ -24,10 +24,10 @@ Suggest sandbox. It is a separate copy of Polar where checkout takes test cards,
 
 **3. Dashboard or config file?**
 
-There are two ways to manage products, prices and benefits, and the user chooses. If the project already has a `polar.config.ts` or `polar.config.json`, it uses a config file: don't ask.
+There are two ways to manage products, prices and benefits, and the user chooses. Suggest the dashboard. The config file is in early beta: offer it as the second option, say that it is a beta, and never mark it as the recommended choice. If the project already has a `polar.config.ts` or `polar.config.json`, it uses a config file: don't ask.
 
 - **Dashboard.** Products are created and edited in the Polar dashboard, or by you through the API. Product IDs never change. This is how every organization starts, and it is what the steps below follow.
-- **Config file.** The catalog lives in a file in the repository. A pricing change is reviewed like any other code change, then drafted and published with the Polar CLI. Once it is turned on, products are edited in the file and no longer in the dashboard.
+- **Config file (beta).** The catalog lives in a file in the repository. A pricing change is reviewed like any other code change, then drafted and published with the Polar CLI. Once it is turned on, products are edited in the file and no longer in the dashboard.
 
 For a config file, use the `polar-config` skill in place of Step 5, and refer to products by their external ID from then on.
 
