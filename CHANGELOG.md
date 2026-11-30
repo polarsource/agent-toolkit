@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.3
+
+- `polar-config` runs every `polar config` command with `--json` and documents the fields each one returns, so agents read the result instead of parsing terminal output. `polar-testing`, `polar-integration` and `setup-polar` do the same for `polar webhook trigger`.
+- `polar-config` searches the app for stored Polar IDs before it shows a plan that changes a product, benefit or meter, because publishing gives the changed one a new ID.
+- `polar-config` says to set the organization once with `polar auth org <slug>`, and to check `polar auth whoami` before `draft` or `publish`, since the config file does not record its organization.
+- `polar-config` adds `subscriptions.create` to the calls that take external IDs, for starting a free plan or a trial without a checkout. It needs `@polar-sh/sdk` 1.4.0 or later.
+- `setup-polar` says when webhooks can be skipped: an app that reads subscriptions, benefits and meter balances from Polar when it needs them has nothing to sync.
+
 ## 0.3.2
 
 - `setup-polar` suggests managing the catalog in the dashboard and offers the config file as a beta option, instead of leaving the choice of a recommendation to the agent.
