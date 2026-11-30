@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- `polar-migration` covers Polar's assisted Lemon Squeezy migration, including the license key check to ship before switching, instead of saying Lemon Squeezy has no automated migration.
+- `polar-migration`: Stripe Connect platforms can migrate the subscriptions on their own account, and a plan with one add-on can move.
+- `polar-integration` gives the correct webhook retry rule: up to 10 delivery attempts per event, and the endpoint is disabled after 10 consecutive failed events.
+
 ## 0.3.0
 
 - New `polar-config` skill: manages the catalog as code with a billing config file (`polar.config.ts` or `polar.config.json`) and the `polar config` commands of the Polar CLI. It writes and edits the file, validates it, saves it to a draft and publishes it.
