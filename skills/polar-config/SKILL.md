@@ -304,6 +304,7 @@ Never put the Polar ID of a product, benefit or meter in the app's code, config 
 | --- | --- |
 | Sell a product | `external_products` to `checkouts.create` |
 | Change a subscription's plan | `external_product_id` to `subscriptions.update` |
+| Start a free plan or a trial without a checkout | `external_product_id` and `external_customer_id` to `subscriptions.create`, in `@polar-sh/sdk` 1.4.0 or later. The customer must already exist |
 | Check or grant a customer's benefit | `external_benefit_id` to `benefitGrants.list` or `benefitGrants.create` |
 | Read or credit a customer's meter | `external_meter_id` to `customerMeters.list` or `customerMeters.credits` |
 | Filter subscriptions, orders, checkouts or metrics by product | `external_product_id` |
