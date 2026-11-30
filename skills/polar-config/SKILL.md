@@ -224,6 +224,20 @@ polar config publish --confirm --json
 - `draft` saves meters, benefits, products and settings to the draft catalog, and nothing a customer sees changes yet.
 - `publish` makes the draft live: new checkouts sell it. Existing customers stay on the version they bought.
 
+With `--json`, these fields say what happened, so there is no need to run `validate` again to confirm:
+
+| Command | Field | Meaning |
+| --- | --- | --- |
+| `draft` | `status` | `applied`, `rejected` (the file has errors, listed in `issues`) or `conflict` (see below) |
+| `draft` | `entries` | With `applied`: one entry per resource, with its `section`, `id`, `action` (`created`, `updated`, `unchanged` or `removed`) and `diff` |
+| `draft` | `draft` | With `applied`: the draft catalog as `id` and `name`, when Polar returned one |
+| `publish` | `published` | `true` when the draft went live, `false` when there was no draft to publish |
+| `publish` | `live` | The live catalog after the command, as `id` and `name`. The name is its version (`v1`, `v2`, ...) |
+| `publish` | `draft` | The draft that is left: `null` after a publish |
+| `publish` | `drift` | Changes in the file that the published draft did not have, or `null` when no config file was compared |
+
+There is no top-level `version` or `status` on `publish`: read `published` and `live.name`.
+
 Normally `draft` just updates the draft. It stops with a conflict when the draft on Polar contains changes that the local config file does not have, for example because a teammate drafted a change from their own copy of the file and has not committed it. Carrying on would throw their changes away. With `--json` the result has `"status": "conflict"` and a `conflicts` list: each entry has the resource's `section` and `id`, an `action` (`created`, `updated` or `removed`: what the draft did to it) and a `diff` from the file's value (`before`) to the draft's (`after`). Do not pick a way out on your own: show the user that list and ask which of these they want.
 
 - `polar config draft --force` makes the draft on Polar match the local file and discards the other changes.
