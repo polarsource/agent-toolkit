@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4
+
+- `polar-config-ci` adds the `catalogs:read` scope to both CI tokens, and `catalogs:write` to the main branch token when a merge publishes. Only an owner or admin can create these tokens.
+- `polar-config` says that `validate`, `draft` and `publish` need the `catalogs:read` scope and `publish` also `catalogs:write`, and to run `polar auth login` again when a login predates them.
+
 ## 0.3.3
 
 - `polar-config` runs every `polar config` command with `--json` and documents the fields each one returns, so agents read the result instead of parsing terminal output. `polar-testing`, `polar-integration` and `setup-polar` do the same for `polar webhook trigger`.

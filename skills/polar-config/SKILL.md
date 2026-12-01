@@ -226,6 +226,8 @@ Their output says what happened; no need to validate again to confirm:
 
 `publish` needs the owner or admin role. If it says "You don't have permission to publish the catalog", tell the user an owner or admin has to publish.
 
+`validate`, `draft` and `publish` read the organization's catalogs first, which needs the `catalogs:read` scope, and `publish` also needs `catalogs:write`. If a command fails because one of them is missing, the login predates these scopes: ask the user to run `polar auth login` again. With an access token, the token needs that scope.
+
 Between `draft` and `publish`, four things look wrong and are not:
 
 - `validate` still lists the drafted changes in `entries`, because it compares the file with the live catalog. `draft.drift` is empty once the draft has them.

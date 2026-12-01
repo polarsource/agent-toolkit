@@ -16,11 +16,11 @@ CI can show every pricing change to a billing config on its pull request and rel
 CI signs in with organization access tokens instead of a login. Ask the user to create two and store them as repository secrets. Piping straight into `gh secret set` keeps the token off the screen:
 
 ```bash
-polar auth token --scope organizations:read --scope meters:read --scope benefits:read --scope products:read | gh secret set POLAR_READ_TOKEN
-polar auth token --scope organizations:write --scope meters:write --scope benefits:write --scope products:write | gh secret set POLAR_WRITE_TOKEN
+polar auth token --scope organizations:read --scope meters:read --scope benefits:read --scope products:read --scope catalogs:read | gh secret set POLAR_READ_TOKEN
+polar auth token --scope organizations:write --scope meters:write --scope benefits:write --scope products:write --scope catalogs:read | gh secret set POLAR_WRITE_TOKEN
 ```
 
-The first can only read and is for pull requests. The second writes and is for the main branch. Add `custom_fields:read` and `custom_fields:write` when the config has custom fields.
+The first can only read and is for pull requests. The second writes and is for the main branch. When a merge also publishes, replace `catalogs:read` with `catalogs:write` in the second: it covers reading too, and publishing needs it. Add `custom_fields:read` and `custom_fields:write` when the config has custom fields. Only an owner or admin of the organization can create these tokens.
 
 A GitHub Actions workflow for a TypeScript config:
 
@@ -73,6 +73,7 @@ jobs:
 ```
 
 - Leave the `publish` step out when a merge should only save the draft.
+- A step that fails with a missing scope, such as `catalogs:read` or `catalogs:write`, needs a new token with that scope: create it with the commands above and replace the secret.
 - `validate --pr-comment` posts what would change as one comment on the pull request, updates it on every push and removes it when the config no longer changes anything. It needs `GITHUB_TOKEN` and the `pull-requests: write` permission. It fails the job when the config has errors, so a broken config cannot merge.
 - The `validate` job skips pull requests from forks. They get no secrets, so the job would fail without a token.
 - When the config is not at the repository root, set `working-directory` on the steps that run `polar` and use the file's full path in `paths`.
