@@ -48,7 +48,7 @@ polar config init --sandbox --json
 If the CLI is not signed in, and the user has not already told you in `setup-polar`, ask which of these applies:
 
 - **They have a Polar organization.** They run `polar auth login --sandbox`, which opens a browser.
-- **They want you to create one.** Polar supports the auth.md spec: read <https://sandbox.polar.sh/auth.md> for sandbox or <https://polar.sh/auth.md> for production, sign up on your own, ask what to call the organization and create it with `POST /v1/organizations/` (a `name` and a `slug`). Then run this skill's commands with your access token: `POLAR_ACCESS_TOKEN=<access token> POLAR_ENVIRONMENT=sandbox polar config init --json`. Once the catalog is in place, hand the organization over with a claim: ask for the email address the user will sign in with, and put the full `verification_uri` and the `user_code` in your reply, copied exactly. After the claim, use the access token it returns; the old one stops working. Until the claim succeeds the user can't open the organization in the dashboard, so don't give them a dashboard link before then.
+- **They want you to create one.** Polar supports the auth.md spec: read <https://sandbox.polar.sh/auth.md> for sandbox or <https://polar.sh/auth.md> for production, sign up on your own, ask what to call the organization and create it with `POST /v1/organizations/` (a `name` and a `slug`). Then run this skill's commands with your access token: `POLAR_ACCESS_TOKEN=<access token> POLAR_ENVIRONMENT=sandbox polar config init --json`. If the user wants the catalog live, publish it (Step 4) before the claim: after the claim your token can still draft but no longer publish, and an owner or admin has to publish it with `polar config publish` or in the dashboard. Once the catalog is in place, hand the organization over with a claim: ask for the email address the user will sign in with, and put the full `verification_uri` and the `user_code` in your reply, copied exactly. After the claim, use the access token it returns; the old one stops working. Until the claim succeeds the user can't open the organization in the dashboard, so don't give them a dashboard link before then.
 - **They will create it themselves.** Send them to <https://sandbox.polar.sh/start>, then they run `polar auth login --sandbox`.
 
 `init` picks the format from the nearest project file: TypeScript with a `package.json`, JSON with a `pyproject.toml` or with neither. Pass `--format ts` or `--format json` to choose. For TypeScript it also installs the package the config imports.
@@ -225,6 +225,8 @@ Their output says what happened; no need to validate again to confirm:
 - `polar config reset --confirm --json` rewrites the local file to match Polar: the draft when there is one, the live catalog otherwise (`source`). It replaces the whole file, so comments and anything not on Polar are lost.
 
 `publish` needs the owner or admin role. If it says "You don't have permission to publish the catalog", tell the user an owner or admin has to publish.
+
+`validate`, `draft` and `publish` read the organization's catalogs first, which needs the `catalogs:read` scope, and `publish` also needs `catalogs:write`. If a command fails because one of them is missing, the login predates these scopes: ask the user to run `polar auth login` again. With an access token, the token needs that scope.
 
 Between `draft` and `publish`, four things look wrong and are not:
 
