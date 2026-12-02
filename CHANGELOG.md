@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.5
+
+- `setup-polar`, `polar-config`, `polar-integration` and `polar-testing` create the organization for a user who has none and hand it over with a claim, instead of offering sign-up as an equal choice. Sending the user to sign up is left for when they ask to do it themselves.
+- `setup-polar` and `polar-config` no longer call the config file a beta. `setup-polar` still suggests the dashboard first.
+- `polar-migration` starts with a migration plan the user approves before anything changes. A new reference, `references/migration-plan.md`, has the discovery checklist, the customer, catalog and subscription maps, the cleanup gates and what the plan must contain.
+- `polar-migration` adds the details that were only in the docs prompts: the internal migration endpoints are off limits, webhooks are deduplicated on `webhook-id`, which events arrive during the import and for a subscription set to cancel, and for Lemon Squeezy when new sales move and how long to keep the license key fallback.
+
 ## 0.3.4
 
 - `polar-config-ci` adds the `catalogs:read` scope to both CI tokens, and `catalogs:write` to the main branch token when a merge publishes. Only an owner or admin can create these tokens.
