@@ -6,7 +6,9 @@ description: |
 
 # Polar Migration Guide
 
-[Polar's migration guide](https://polar.sh/docs/migrate) is the source of truth; read it before recommending anything. This skill summarizes what the application has to do.
+[Polar's migration guide](https://polar.sh/docs/migrate) is the source of truth; read it before recommending anything. This skill covers what the application has to do.
+
+Start with a plan. Before changing code, creating resources or touching billing, follow [Migration plan](references/migration-plan.md) and wait for the user to approve it.
 
 ## Pick the path
 
@@ -17,7 +19,9 @@ description: |
 ## Rules for every migration
 
 - Never stop, cancel or pause the old provider's billing, or activate a migrated Polar subscription, outside Polar's switch. Don't write your own cutover scripts: they double-bill.
-- Never handle raw card data, and never ask for Stripe or Polar secrets in chat.
+- Never handle raw card data, and never ask for Stripe or Polar secrets in chat. Never store card details, secrets or sensitive personal data in metadata.
+- Assess, copy cards and switch from **Settings → Migrations** only. The endpoints under `/v1/merchant-migrations` are internal to the dashboard: they are not in the API reference or the SDKs, and the application must not call them.
+- Webhooks are not delivered exactly once. Verify signatures, store the `webhook-id` header under a unique constraint and make handlers idempotent. Never deduplicate on `data.id`: it identifies the resource, so real updates share it.
 - Use the application's immutable customer ID as the Polar customer `external_id` (passed as `external_customer_id` at checkout). Not email, and not the old provider's ID unless that's already the app's canonical ID. An `external_id` can't be changed once set.
 - Each subscription must have exactly one system responsible for its next renewal. Record which one, rather than inferring it from which IDs are set.
 - Past payments stay in the old provider. Don't create Polar orders for transactions Polar didn't process, and keep the old account for refunds, disputes and accounting.
@@ -34,7 +38,7 @@ During coexistence, access checks must accept a valid entitlement from either pr
 
 ### 2. Map imported customers
 
-The import creates or reuses Polar customers, but Polar can't know your application's customer IDs. Match each imported customer once on an exact, unique email, then set your ID on customers whose `external_id` is still empty. Send missing, duplicate or changed emails for review instead of guessing.
+The import creates or reuses Polar customers, but Polar can't know your application's customer IDs. Match each imported customer once on an exact, unique email, then set your ID on customers whose `external_id` is still empty. Send missing, duplicate or changed emails for review instead of guessing. Treat skipped customers and Stripe ID conflicts as unresolved: a finished import does not mean every selected customer was mapped.
 
 ```ts
 import { polar } from "./polar"; // client from polar-integration
@@ -45,7 +49,7 @@ if (customer.external_id === null) {
 }
 ```
 
-Imported products are new Polar products. Map each internal plan to its new Polar product and price IDs explicitly, never by name. Benefits aren't imported: attach them to the imported products before the switch if access depends on them.
+Imported products are new Polar products. Map each internal plan to its new Polar product and price IDs explicitly, never by name. Imported products don't expose their Stripe IDs, so ask the user for the pairing when the code doesn't have it, and check it by interval, currency and amount. Benefits aren't imported: attach them to the imported products before the switch if access depends on them.
 
 ### 3. Prepare for the switch
 
@@ -71,25 +75,31 @@ Polar stops each switched subscription on Stripe by canceling it immediately, wi
     break;
   ```
 
-Expect `subscription.updated`, `subscription.migrated` and `customer.state_changed` per switched subscription, in any order. Migration sends no `subscription.created` or `subscription.active`, and the import sends no `product.created` or `customer.created`.
+Expect `subscription.updated`, `subscription.migrated` and `customer.state_changed` per switched subscription, in any order, and Stripe's and Polar's events can arrive in either order too. Don't treat the Stripe cancellation as churn while its migration is still being reconciled. Migration sends no `subscription.created`, `subscription.active` or `subscription.resumed`, there is no `merchant_migration.*` webhook, and the import sends no `product.created`, `customer.created` or `member.created`.
+
+- **Benefits.** If benefits are attached to the imported products, `benefit_grant.*` events follow the switch. Seat-based products grant benefits only when seats are claimed.
+- **Subscriptions set to cancel.** A subscription set to cancel at the end of its period moves too. It arrives with `cancel_at_period_end` and `ends_at` set and no `subscription.canceled` event, because it was canceled on Stripe. At its end Polar sends `subscription.canceled` and `subscription.revoked` as usual.
+- **Before the switch.** During the import and the card copy, `customer.updated` followed by `customer.state_changed` can arrive: when the import fills in billing details on a customer you already had, when a billing address is edited during review, or when a copied card becomes the default payment method. These are not a switch. Don't grant access or record Polar as the billing system from them: `subscription.migrated` is the only cutover signal.
 
 ### 4. Switch, reconcile and clean up
 
-Run the switch from the dashboard. It can't be undone, and subscriptions renewing within 24 hours stay on Stripe until the next attempt. Afterwards, check that every moved subscription bills only in Polar and maps to one customer and entitlement. Retire Stripe checkout and subscription code only once no subscriptions renew there.
+Run the switch from the dashboard. It can't be undone, and subscriptions renewing within 24 hours stay on Stripe until the next attempt. While a subscription is switching, make no plan change, cancellation, pause or resume on it. Before recording Polar as the system that bills next, compare the subscription's status and current period with Stripe's. Skipped or failed subscriptions keep billing on Stripe.
 
-Limits to know up front: Stripe accounts in India can't use the automated flow, and for a Stripe Connect platform only the subscriptions on its own account move. Subscriptions sold through Stripe Managed Payments, and those with more than one item (except a plan with one add-on), a quantity above 1, or a past-due, unpaid or paused status, need attention or stay on Stripe. Only cards are copied, real card copies need live Stripe accounts, and the Stripe key mode must match the Polar environment.
+Afterwards, check that every moved subscription bills only in Polar and maps to one customer and entitlement, and that paid periods, trial ends and payment methods carried over. Retire Stripe checkout and subscription code only once the cleanup gates in the [migration plan](references/migration-plan.md) are met.
 
-For a full assessment, Polar's guide includes a [coding assistant prompt](https://polar.sh/docs/migrate#coding-assistant-prompt) that produces a migration plan and reconciliation contract before any code changes.
+Limits to know up front: Stripe accounts in India can't use the automated flow, and for a Stripe Connect platform only the subscriptions on its own account move. Subscriptions sold through Stripe Managed Payments, and those with more than one item (except a plan with one add-on), a quantity above 1, or a past-due, unpaid or paused status, need attention or stay on Stripe. Only cards are copied, real card copies need live Stripe accounts, and the Stripe key mode must match the Polar environment. Give the Stripe key only the restricted permissions the migration guide lists. A price the migration can't move is not a dead end: send the merchant to Polar support.
 
 ## From Lemon Squeezy
 
-Follow [Polar's Lemon Squeezy guide](https://polar.sh/docs/migrate-lemon-squeezy). The rules above apply. The application's part differs from Stripe in three ways:
+Follow [Polar's Lemon Squeezy guide](https://polar.sh/docs/migrate-lemon-squeezy). The rules above apply. Move new sales to Polar only once the catalog is imported, the benefits are set up and the application checks license keys with Polar, so new customers buy the same products as existing subscribers. Map every Lemon Squeezy variant the application references to its imported Polar product, checked by interval, currency and amount.
 
-- **Ship a license key update before switching any subscription.** A subscriber's key moves to Polar at the switch, so the app must check keys with Polar first: `POST /v1/customer-portal/license-keys/validate` with the `key` and the Polar `organization_id`. A `200` is valid. A `404` whose `detail` is `License key is no longer active.` or `License key has expired.` is invalid: don't ask Lemon Squeezy, because after a refund on Polar the key often still works there. Any other `404` means Polar doesn't have the key yet, so run the existing Lemon Squeezy check. Treat any other answer as an outage, not an invalid key. A saved Lemon Squeezy `instance_id` works as Polar's `activation_id`.
+The application's part differs from Stripe in three ways:
+
+- **Ship a license key update before switching any subscription.** A subscriber's key moves to Polar at the switch, so the app must check keys with Polar first: `POST /v1/customer-portal/license-keys/validate` with the `key` and the Polar `organization_id`. A `200` is valid. A `404` whose `detail` is `License key is no longer active.` or `License key has expired.` is invalid: don't ask Lemon Squeezy, because after a refund on Polar the key often still works there. Any other `404` means Polar doesn't have the key yet, so run the existing Lemon Squeezy check. Treat any other answer as an outage, not an invalid key. A saved Lemon Squeezy `instance_id` works as Polar's `activation_id`. Record which provider answered each check, so the team can see when Lemon Squeezy stops being used. Never issue new license keys to existing customers, and never import keys or activations yourself: the migration keeps each customer's key, its expiry and its activations. Keep the Lemon Squeezy fallback until every subscription has switched and Lemon Squeezy has stopped processing payments.
 - **Lemon Squeezy sees the switch as a cancellation.** Turn off its cancellation email, and make the `subscription_cancelled` and `subscription_expired` handlers ignore switched subscriptions. Handle Polar's `subscription.migrated` (`provider` is `lemon_squeezy`) as the cutover signal, as for Stripe.
 - **Past one-time buyers get their benefits when the benefits are set up**, which sends `benefit_grant.created`. Don't treat those as new sales.
 
-Subscriptions renewing within 24 hours stay on Lemon Squeezy; switch them again after that renewal. PayPal, Link and Cash App Pay can't move, and India-issued cards move without their mandate. Those subscriptions still switch, and if the first renewal on Polar fails, Polar asks the customer for new payment details. Never ask them to check out again.
+Subscriptions renewing within 24 hours stay on Lemon Squeezy; switch them again after that renewal. PayPal, Link and Cash App Pay can't move, and India-issued cards move without their mandate. Those subscriptions still switch. Polar uses another copied card for the customer if there is one; otherwise the first renewal fails and Polar asks the customer for new payment details. Never ask them to check out again.
 
 ## Other providers
 
