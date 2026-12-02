@@ -15,7 +15,7 @@ A billing config is one file that declares an organization's meters, benefits an
 
 A Python project uses the JSON file, plus a generated file of names for its code (Step 5).
 
-The other way to manage a catalog is the dashboard, which every organization uses until config is turned on. Use this skill when the project has a config file or the user asks to manage the catalog in code. Config files are in early beta: don't move an organization to one on your own or recommend it over the dashboard. Mention it when it fits, say it is a beta, and let the user choose.
+The other way to manage a catalog is the dashboard, which every organization uses until config is turned on. Use this skill when the project has a config file or the user asks to manage the catalog in code. Don't move an organization to a config file on your own: mention it when it fits and let the user choose.
 
 ## Who decides what
 
@@ -45,11 +45,10 @@ polar config init --sandbox --json
 
 `whoami` returns the active `organization`, with its `slug` and `environment`, and the signed-in `environments`. When the account has several organizations, run `polar auth org <slug>` once to make one active for every command; `--org <slug>` overrides it for a single command. The config file does not record which organization it belongs to, so before `draft` or `publish` check that `whoami` shows the right one, and ask the user when you cannot tell.
 
-If the CLI is not signed in, and the user has not already told you in `setup-polar`, ask which of these applies:
+If the CLI is not signed in, and the user has not already told you in `setup-polar`, ask whether they have a Polar organization:
 
-- **They have a Polar organization.** They run `polar auth login --sandbox`, which opens a browser.
-- **They want you to create one.** Polar supports the auth.md spec: read <https://sandbox.polar.sh/auth.md> for sandbox or <https://polar.sh/auth.md> for production, sign up on your own, ask what to call the organization and create it with `POST /v1/organizations/` (a `name` and a `slug`). Then run this skill's commands with your access token: `POLAR_ACCESS_TOKEN=<access token> POLAR_ENVIRONMENT=sandbox polar config init --json`. Once the catalog is in place, hand the organization over with a claim: ask for the email address the user will sign in with, and put the full `verification_uri` and the `user_code` in your reply, copied exactly. After the claim, use the access token it returns; the old one stops working. Until the claim succeeds the user can't open the organization in the dashboard, so don't give them a dashboard link before then.
-- **They will create it themselves.** Send them to <https://sandbox.polar.sh/start>, then they run `polar auth login --sandbox`.
+- **They have one.** They run `polar auth login --sandbox`, which opens a browser.
+- **They don't.** Create it yourself, so they don't have to sign up first. Polar supports the auth.md spec: read <https://sandbox.polar.sh/auth.md> for sandbox or <https://polar.sh/auth.md> for production, sign up on your own, ask what to call the organization and create it with `POST /v1/organizations/` (a `name` and a `slug`). Then run this skill's commands with your access token: `POLAR_ACCESS_TOKEN=<access token> POLAR_ENVIRONMENT=sandbox polar config init --json`. Once the catalog is in place, hand the organization over with a claim: ask for the email address the user will sign in with, and put the full `verification_uri` and the `user_code` in your reply, copied exactly. After the claim, use the access token it returns; the old one stops working. Until the claim succeeds the user can't open the organization in the dashboard, so don't give them a dashboard link before then. Only if they ask to create it themselves, send them to <https://sandbox.polar.sh/start>, then they run `polar auth login --sandbox`.
 
 `init` picks the format from the nearest project file: TypeScript with a `package.json`, JSON with a `pyproject.toml` or with neither. Pass `--format ts` or `--format json` to choose. For TypeScript it also installs the package the config imports.
 

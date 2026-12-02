@@ -12,11 +12,10 @@ Interactive setup guide to get Polar payments working in your project.
 
 Ask these three questions before anything else, and wait for the answers.
 
-**1. Which organization?**
+**1. Do you already have a Polar organization?**
 
-- **I already have one.** Continue with Step 1. The user signs in and picks it in Step 4.
-- **Create one for me.** Polar supports the [auth.md](https://polar.sh/auth.md) spec: you sign up on your own, create the organization and its products, and hand it over to the user with a claim. Read <https://sandbox.polar.sh/auth.md> for sandbox or <https://polar.sh/auth.md> for production, and follow it. Ask what to call the organization, then create it with `POST /v1/organizations/` (a `name` and a `slug`); if the slug is taken, pick another and say which. Skip Steps 1, 2 and 4. In Step 5, create the product through the API with your access token, or in the config file if that is what the user chooses below. Start the claim before Step 6: the app's access token and the webhooks need it. To start it, ask the user for the email address they will sign in to Polar with. Keep working on what doesn't need the claim while you poll for it, and once it succeeds use the access token it returns, because the one you had stops working. When you start the claim, put the full `verification_uri` and the `user_code` in your reply to the user, copied exactly. Tool and command output is often collapsed or hidden, so the link only reaches the user if you write it in your message, and they can't claim the organization without it. Until the claim succeeds the user can't open the organization in the dashboard (it shows a 404), so don't give them a dashboard link before then.
-- **I'll create it myself.** Send them to <https://sandbox.polar.sh/start> for sandbox or <https://polar.sh/start> for production, and continue with Step 1 once they have it.
+- **Yes.** Continue with Step 1. The user signs in and picks it in Step 4.
+- **No.** Create it for them, so they don't have to sign up first. Polar supports the [auth.md](https://polar.sh/auth.md) spec: you sign up on your own, create the organization and its products, and hand it over to the user with a claim. Read <https://sandbox.polar.sh/auth.md> for sandbox or <https://polar.sh/auth.md> for production, and follow it. Ask what to call the organization, then create it with `POST /v1/organizations/` (a `name` and a `slug`); if the slug is taken, pick another and say which. Skip Steps 1, 2 and 4. In Step 5, create the product through the API with your access token, or in the config file if that is what the user chooses below. Start the claim before Step 6: the app's access token and the webhooks need it. To start it, ask the user for the email address they will sign in to Polar with. Keep working on what doesn't need the claim while you poll for it, and once it succeeds use the access token it returns, because the one you had stops working. When you start the claim, put the full `verification_uri` and the `user_code` in your reply to the user, copied exactly. Tool and command output is often collapsed or hidden, so the link only reaches the user if you write it in your message, and they can't claim the organization without it. Until the claim succeeds the user can't open the organization in the dashboard (it shows a 404), so don't give them a dashboard link before then. Only if the user asks to create the organization themselves, send them to <https://sandbox.polar.sh/start> for sandbox or <https://polar.sh/start> for production, and continue with Step 1 once they have it.
 
 **2. Sandbox or production?**
 
@@ -24,10 +23,10 @@ Suggest sandbox. It is a separate copy of Polar where checkout takes test cards,
 
 **3. Dashboard or config file?**
 
-There are two ways to manage products, prices and benefits, and the user chooses. Suggest the dashboard. The config file is in early beta: offer it as the second option, say that it is a beta, and never mark it as the recommended choice. If the project already has a `polar.config.ts` or `polar.config.json`, it uses a config file: don't ask.
+There are two ways to manage products, prices and benefits, and the user chooses. Suggest the dashboard and offer the config file as the second option. If the project already has a `polar.config.ts` or `polar.config.json`, it uses a config file: don't ask.
 
 - **Dashboard.** Products are created and edited in the Polar dashboard, or by you through the API. Product IDs never change. This is how every organization starts, and it is what the steps below follow.
-- **Config file (beta).** The catalog lives in a file in the repository. A pricing change is reviewed like any other code change, then drafted and published with the Polar CLI. Once it is turned on, products are edited in the file and no longer in the dashboard.
+- **Config file.** The catalog lives in a file in the repository. A pricing change is reviewed like any other code change, then drafted and published with the Polar CLI. Once it is turned on, products are edited in the file and no longer in the dashboard.
 
 For a config file, use the `polar-config` skill in place of Step 5, and refer to products by their external ID from then on.
 
