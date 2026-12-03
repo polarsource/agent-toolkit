@@ -38,7 +38,7 @@ Each agent reads the servers from a different file, so update all four: `.mcp.js
 
 ## Repository scripts
 
-The scripts CI runs (`check-plugin.mjs`, `check-samples.mjs` and `bump-version.mjs`) are embedded in `.github/actions/scripts/action.yml` instead of kept as `.mjs` files, so the repository only holds file types the Claude directory accepts. To run one locally, extract it by its `env` name first:
+The scripts CI runs (`check-plugin.mjs`, `check-samples.mjs`, `bump-version.mjs` and `auth-md.mjs`) are embedded in `.github/actions/scripts/action.yml` instead of kept as `.mjs` files, so the repository only holds file types the Claude directory accepts. To run one locally, extract it by its `env` name first:
 
 ```bash
 ruby -ryaml -e 'print YAML.load_file(".github/actions/scripts/action.yml").dig("runs", "steps", 0, "env", "CHECK_PLUGIN")' > /tmp/check-plugin.mjs && node /tmp/check-plugin.mjs

@@ -23,7 +23,7 @@ The sandbox is completely isolated from production. You need separate:
 
 ### Setup Steps
 
-If the user has no sandbox organization, create it yourself: read <https://sandbox.polar.sh/auth.md>, sign up on your own, create the organization and hand it over to the user with a claim. Only if they ask to create it themselves:
+If the user has no sandbox organization, create it yourself: follow [auth-sandbox.md](references/auth-sandbox.md), sign up on your own, create the organization and hand it over to the user with a claim. Only if they ask to create it themselves:
 
 1. Go to https://sandbox.polar.sh/start
 2. Create a new account (or use "Go to sandbox" from org switcher)
