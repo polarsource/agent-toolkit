@@ -121,10 +121,11 @@ For the settings in each group, read the package's types in TypeScript; in JSON,
 
 ### JSON
 
-The file is one object. Each section is a list, and each entry carries its `external_id`. Entries refer to each other by external ID: a benefit names its `meter`, a product lists its `benefits`.
+The file is one object. From CLI 3.6.0, `init` starts it with a `$schema` line that names its API version: keep it, and add it to a file without one. Each section is a list, and each entry carries its `external_id`. Entries refer to each other by external ID: a benefit names its `meter`, a product lists its `benefits`.
 
 ```json
 {
+  "$schema": "https://api.polar.sh/v1/config/schema?version=2027-01",
   "meters": [
     {
       "external_id": "api_calls",
@@ -176,11 +177,9 @@ The file is one object. Each section is a list, and each entry carries its `exte
 | `unit_amount` on a metered or tiered price | Cents per unit, a string, fractions allowed | `"0.2"` is $0.002 per call, so $2 per 1,000 |
 | `cap_amount` | Whole cents, a number | `10000` caps the charge at $100.00 |
 
-- **Meters.** `filter` holds `clauses` joined by `conjunction` (`and` or `or`). A clause has a `property`, an `operator` (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like`, `not_like`) and a `value`. The property `name` is the event name; any other property is read from the event's metadata. `aggregation` is `{ "func": "count" }`, or `sum`, `avg`, `min`, `max` or `unique` with a `"property"`. `unit` is optional: `scalar` (the default), `token`, or `custom` with a `custom_label`.
-- **Benefits.** `type` is `feature_flag`, a feature the app checks, or `meter_credit`, usage included before a metered price charges, with `properties` naming the `meter`, the `units` and whether unused units `rollover`.
-- **Products.** `recurring_interval` is `day`, `week`, `month` or `year`; add `recurring_interval_count` for every 3 months. Leave `recurring_interval` out for a one-time purchase. It cannot change once the product exists. Optional: `description`, and a trial with `trial_interval` and `trial_interval_count`.
-- **Prices.** `amount_type` is `fixed`, `metered_unit`, `metered_tiers`, `seat_based` or `unit_based`. A free plan is a fixed price of `0`. A metered price needs a recurring product.
-- **Tiers** (for `metered_tiers`, `seat_based` and `unit_based`) go in `"tiers": { "type": "graduated", "tiers": [...] }`, with `volume` as the other type. Each tier has a `unit_amount` and a `bound`, the last unit it covers; the last tier has no `bound`.
+- **Meters.** In a filter clause, the `property` `name` is the event name; any other property is read from the event's metadata.
+- **Products.** Leave `recurring_interval` out for a one-time purchase. It can't change once the product exists, and a metered price needs a recurring product.
+- **Prices.** A free plan is a fixed price of `0`. A tier's `bound` is the last unit it covers, and the last tier has none.
 - **Several currencies.** Add one price object per currency. Every currency must have the same set of price types.
 
 Unknown keys, comments and trailing commas are rejected. For anything not shown here, write your best guess and run `validate`: an error names the field and lists the values it accepts. When the organization already has resources, the entries `init` wrote are the most reliable examples.
