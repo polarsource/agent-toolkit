@@ -1,5 +1,5 @@
 name: Repository scripts
-description: Writes the scripts that check this repository and bump its version to $RUNNER_TEMP/scripts. CI runs them, the plugin never does.
+description: Writes the scripts that check this repository and version its releases to $RUNNER_TEMP/scripts. CI runs them, the plugin never does.
 
 runs:
   using: composite
@@ -46,7 +46,7 @@ runs:
           }
 
           function checkVersions() {
-            const versions = Object.fromEntries(MANIFESTS.map((path) => [path, readJson(path).version]));
+            const versions = Object.fromEntries([...MANIFESTS, "package.json"].map((path) => [path, readJson(path).version]));
             if (new Set(Object.values(versions)).size !== 1) {
               fail(`versions differ: ${JSON.stringify(versions)}`);
             }
@@ -365,8 +365,10 @@ runs:
             process.exit(1);
           }
           console.log("✔ TypeScript samples compile");
-        BUMP_VERSION: |
-          import { readFileSync, writeFileSync } from "node:fs";
+        VERSION: |
+          import { execFileSync } from "node:child_process";
+          import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+          import { join } from "node:path";
 
           const MANIFESTS = [
             ".claude-plugin/plugin.json",
@@ -375,52 +377,33 @@ runs:
             "gemini-extension.json",
             "plugin.json",
           ];
-          const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
-          const USAGE = 'Usage: node bump-version.mjs <patch|minor|major|X.Y.Z> "<change>" ["<change>" ...]';
+          const readVersion = (path) => JSON.parse(readFileSync(path, "utf8")).version;
 
-          function exit(message) {
-            console.error(`${message}\n${USAGE}`);
-            process.exit(1);
+          // .changeset/config.json turns off Changesets' own changelog, which adds commit hashes and
+          // "### Patch Changes" headings. Read the summaries first, because `changeset version` deletes them.
+          const changes = readdirSync(".changeset")
+            .filter((file) => file.endsWith(".md") && file !== "README.md")
+            .map((file) => readFileSync(join(".changeset", file), "utf8").split(/^---$/m).slice(2).join("---").trim())
+            .filter(Boolean);
+
+          const current = readVersion("package.json");
+          execFileSync("npx", ["--yes", "@changesets/cli@3.0.3", "version"], { stdio: "inherit" });
+          const version = readVersion("package.json");
+          if (version === current) {
+            console.log(`Only empty changesets, so ${current} stays the version.`);
+            process.exit(0);
           }
-
-          function nextVersion(current, bump) {
-            const [, major, minor, patch] = current.match(VERSION).map(Number);
-            if (bump === "patch") return `${major}.${minor}.${patch + 1}`;
-            if (bump === "minor") return `${major}.${minor + 1}.0`;
-            if (bump === "major") return `${major + 1}.0.0`;
-            if (!VERSION.test(bump)) exit(`"${bump}" is not patch, minor, major or an X.Y.Z version.`);
-            return bump;
-          }
-
-          function isNewer(candidate, current) {
-            const [a, b] = [candidate, current].map((version) => version.match(VERSION).slice(1).map(Number));
-            const index = a.findIndex((part, i) => part !== b[i]);
-            return index !== -1 && a[index] > b[index];
-          }
-
-          const [bump, ...changes] = process.argv.slice(2);
-          if (!bump) exit("Missing the version to bump to.");
-          if (changes.length === 0) exit("Describe at least one change for the changelog.");
-
-          const current = JSON.parse(readFileSync(MANIFESTS[0], "utf8")).version;
-          const version = nextVersion(current, bump);
-          if (!isNewer(version, current)) exit(`${version} must be newer than the current version, ${current}.`);
-
-          const changelog = readFileSync("CHANGELOG.md", "utf8");
-          if (changelog.includes(`\n## ${version}\n`)) exit(`CHANGELOG.md already has a ${version} section.`);
-          if (!changelog.startsWith("# Changelog\n\n")) exit('CHANGELOG.md must start with a "# Changelog" heading.');
 
           for (const path of MANIFESTS) {
-            const manifest = readFileSync(path, "utf8");
-            writeFileSync(path, manifest.replace(/"version": "[^"]+"/, `"version": "${version}"`));
+            writeFileSync(path, readFileSync(path, "utf8").replace(/"version": "[^"]+"/, `"version": "${version}"`));
           }
 
-          const section = `## ${version}\n\n${changes.map((change) => `- ${change}`).join("\n")}\n\n`;
+          const changelog = readFileSync("CHANGELOG.md", "utf8");
+          const section = `## ${version}\n\n${changes.map((change) => `- ${change.replaceAll("\n", "\n  ")}`).join("\n")}\n\n`;
           writeFileSync("CHANGELOG.md", changelog.replace("# Changelog\n\n", `# Changelog\n\n${section}`));
-
-          console.log(`Bumped ${current} → ${version} in ${MANIFESTS.join(", ")} and added it to CHANGELOG.md.`);
+          console.log(`Bumped ${current} → ${version} in package.json, ${MANIFESTS.join(", ")} and CHANGELOG.md.`);
       run: |
         mkdir -p "$RUNNER_TEMP/scripts"
         printf '%s' "$CHECK_PLUGIN" > "$RUNNER_TEMP/scripts/check-plugin.mjs"
         printf '%s' "$CHECK_SAMPLES" > "$RUNNER_TEMP/scripts/check-samples.mjs"
-        printf '%s' "$BUMP_VERSION" > "$RUNNER_TEMP/scripts/bump-version.mjs"
+        printf '%s' "$VERSION" > "$RUNNER_TEMP/scripts/version.mjs"
