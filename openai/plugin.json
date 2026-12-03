@@ -36,8 +36,8 @@
     ],
     "brandColor": "#000000",
     "brandColorDark": "#FFFFFF",
-    "composerIcon": "./assets/polar_logomark_black.png",
-    "logo": "./assets/polar_logomark_black.png"
+    "composerIcon": "./.claude-plugin/icon.png",
+    "logo": "./.claude-plugin/icon.png"
   },
   "extensions": {
     "com.openai": {

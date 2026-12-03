@@ -10,7 +10,7 @@
   "homepage": "https://polar.sh",
   "repository": "https://github.com/polarsource/agent-toolkit",
   "license": "MIT",
-  "logo": "assets/polar_logomark_black.png",
+  "logo": ".claude-plugin/icon.png",
   "keywords": ["polar", "payments", "billing", "subscriptions", "checkout", "webhooks", "mcp"],
   "mcpServers": "./.mcp.json"
 }
