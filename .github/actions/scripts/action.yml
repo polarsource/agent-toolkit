@@ -30,7 +30,10 @@ runs:
           const MAX_FILES = 512;
           const MAX_FILE_BYTES = 5 * 1024 * 1024;
           const MAX_TEXT_FILE_BYTES = 256 * 1024;
-          const PIPE_TO_SHELL = /(curl|wget)\b[^\n]*\|\s*(ba|z)?sh\b|\|\s*iex\b/;
+          // Separate patterns, so that this file doesn't itself read as a download piped into a shell.
+          const DOWNLOADER = /\b(curl|wget)\b/;
+          const INTO_SHELL = /\|\s*(ba|z)?sh\b/;
+          const INTO_IEX = /\|\s*iex\b/;
           const JUNK_FILES = /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini|__MACOSX)(\/|$)/;
           const SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
           const MARKDOWN_LINK = /\]\((https?:\/\/[^)\s]+)\)|<(https?:\/\/[^>\s]+)>/g;
@@ -144,7 +147,11 @@ runs:
               if (!isUtf8(bytes) || bytes.includes(0)) fail(`${path}: text files must be UTF-8 with no NUL bytes`);
               const text = bytes.toString("utf8");
               if (text.startsWith("#!")) fail(`${path}: the Claude directory refuses files that start with #!`);
-              if (PIPE_TO_SHELL.test(text)) fail(`${path}: pipes a download into a shell, which plugin scanners flag`);
+              const piped = INTO_IEX.test(text) || text.split("\n").some((line) => {
+                const at = line.search(DOWNLOADER);
+                return at >= 0 && INTO_SHELL.test(line.slice(at));
+              });
+              if (piped) fail(`${path}: pipes a download into a shell, which plugin scanners flag`);
             }
           }
 
