@@ -221,5 +221,3 @@ To revoke an access token, `POST https://api.polar.sh/v1/oauth2/revoke` with
 `token=<access_token>&token_type_hint=access_token`. Your identity assertion keeps working.
 
 API reference: https://polar.sh/docs
-
-Temporary line to check that CI catches a hand edit.
