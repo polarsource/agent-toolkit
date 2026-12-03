@@ -458,7 +458,9 @@ runs:
           }
 
           if (stale > 0) {
-            console.error("Copy auth.md again: run this script with --write, or run the Skill drift review workflow.");
+            console.error(`To copy auth.md again, run this from the repository root:
+
+            ruby -ryaml -e 'print YAML.load_file(".github/actions/scripts/action.yml").dig("runs", "steps", 0, "env", "AUTH_MD")' > /tmp/auth-md.mjs && node /tmp/auth-md.mjs --write`);
             process.exit(1);
           }
           if (!write) console.log("✔ The auth.md copies match Polar");
