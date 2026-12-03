@@ -11,7 +11,6 @@
   "repository": "https://github.com/polarsource/agent-toolkit",
   "license": "MIT",
   "keywords": ["polar", "payments", "billing", "subscriptions", "checkout", "webhooks", "mcp"],
-  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://polar.sh/docs/integrate/mcp",
   "supportUrl": "https://polar.sh/docs/support",
   "privacyPolicyUrl": "https://polar.sh/legal/privacy-policy",
