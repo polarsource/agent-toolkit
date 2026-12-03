@@ -96,11 +96,6 @@ jobs:
             echo "- Monorepo commit: $(git -C ../polar rev-parse HEAD)"
             echo "- Polar CLI path: $(command -v polar)"
             echo "- Scripts: $RUNNER_TEMP/scripts"
-            if [ -n "$PR" ]; then
-              echo "- Pull request #$PR is open and already bumps the version, so add your lines to the top section of \`CHANGELOG.md\`."
-            else
-              echo "- No drift pull request is open, so bump the version with \`bump-version.mjs\` if you change anything."
-            fi
             echo
             echo "## Commits since the last review on $since"
             echo
@@ -144,7 +139,6 @@ jobs:
             --allowedTools Read Glob Grep Edit Write \
               "Bash(node $RUNNER_TEMP/scripts/check-plugin.mjs:*)" \
               "Bash(node $RUNNER_TEMP/scripts/check-samples.mjs:*)" \
-              "Bash(node $RUNNER_TEMP/scripts/bump-version.mjs:*)" \
               "Bash(git -C ../polar show:*)" \
               "Bash(git -C ../polar log:*)" \
               "Bash(git -C ../polar diff:*)" \
@@ -172,7 +166,7 @@ jobs:
             echo "::error::Claude changed files without writing DRIFT_SUMMARY.md"
             exit 1
           fi
-          unexpected=$(echo "$changed" | cut -c4- | grep -vE '^(skills/|README\.md$|CHANGELOG\.md$|plugin\.json$|\.claude-plugin/plugin\.json$|\.cursor-plugin/plugin\.json$|openai/plugin\.json$|gemini-extension\.json$)' || true)
+          unexpected=$(echo "$changed" | cut -c4- | grep -vE '^(skills/|README\.md$|\.changeset/[^/]+\.md$)' || true)
           if [ -n "$unexpected" ]; then
             echo "::error::Claude changed files outside the skills: $unexpected"
             exit 1
@@ -182,8 +176,8 @@ jobs:
           node "$RUNNER_TEMP/scripts/check-samples.mjs"
           node "$RUNNER_TEMP/scripts/check-plugin.mjs" --cli "$(command -v polar)"
           node "$RUNNER_TEMP/scripts/check-plugin.mjs" --links
-          if [ "$(jq -r .version .claude-plugin/plugin.json)" = "$(git show origin/main:.claude-plugin/plugin.json | jq -r .version)" ]; then
-            echo "::error::The version wasn't bumped"
+          if [ -z "$(git status --porcelain -- '.changeset/*.md' ':!.changeset/README.md')" ]; then
+            echo "::error::Claude changed the skills without adding a changeset"
             exit 1
           fi
 
@@ -197,7 +191,7 @@ jobs:
             echo
             echo "---"
             echo
-            echo "Found by the [weekly drift review]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for \$$COST. After merging, update the listings as described in [RELEASE.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/RELEASE.md)."
+            echo "Found by the [weekly drift review]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for \$$COST. After merging, these changes go out with the next release PR, as described in [RELEASE.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/RELEASE.md)."
             echo
             echo "@$REVIEWER"
           } > "$RUNNER_TEMP/body.md"

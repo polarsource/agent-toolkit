@@ -23,13 +23,13 @@ Find and fix significant drift between the skills and what Polar ships. Below th
 1. Read every `skills/*/SKILL.md`.
 2. Triage the commits by subject. For each one that could affect a skill, run `git -C ../polar show --stat <sha>`, then `git -C ../polar show <sha> -- <path>` for the files that matter. For SDK and CLI releases, read `../polar/sdk/CHANGELOG.md` and `../polar/clients/packages/cli/CHANGELOG.md`. For SDK usage, the SDK team's reference is `../polar/sdk/typescript/.agents/skills/polar-typescript-sdk/`.
 3. Confirm each suspected drift in the current files under `../polar` before you change anything.
-4. Edit only `skills/`, `README.md` and `CHANGELOG.md`. Keep each change minimal and match the surrounding style.
+4. Edit only `skills/` and `README.md`, and add files to `.changeset/`. Keep each change minimal and match the surrounding style.
 5. Run these until they pass, exactly as written with `<scripts>` replaced by the scripts path from "This run", without pipes or `cd`:
    - `node <scripts>/check-plugin.mjs`
    - `node <scripts>/check-samples.mjs`
    - `node <scripts>/check-plugin.mjs --cli <Polar CLI path from "This run">`
    - `node <scripts>/check-plugin.mjs --links`
-6. Record the changes as "This run" says: either run `node <scripts>/bump-version.mjs patch '<change>' ...`, or add the lines to the top section of `CHANGELOG.md`. Write one line per change, for people who use the plugin.
+6. Record each change in its own changeset, a new file in `.changeset/` with a short descriptive name, such as `.changeset/drift-polar-testing-webhook-trigger.md`, following `.changeset/README.md`. Use `patch`, and write one line for people who use the plugin.
 7. Write `DRIFT_SUMMARY.md` in the repository root. It becomes the pull request description:
    - One bullet per change: the skill, what was wrong, what it says now, and the evidence. Link evidence as `https://github.com/polarsource/polar/blob/<monorepo commit>/<path>#L<line>`, or name the failing check.
    - A short "Checked, no change needed" list of the commits that looked relevant but weren't, one line each.
