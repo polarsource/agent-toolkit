@@ -123,11 +123,16 @@ For the settings in each group, read the package's types in TypeScript; in JSON,
 
 The file is one object. Each section is a list, and each entry carries its `external_id`. Entries refer to each other by external ID: a benefit names its `meter`, a product lists its `benefits`.
 
-The first key, `$schema`, is the address of the file's JSON Schema. Editors use it to autocomplete fields and flag mistakes, and it is not part of the config. `init` writes it: keep it, and add it to a file that has none.
+The first key is about the file, not the catalog, and `init` writes it. `$schema` is the address of the file's JSON Schema:
+
+- Editors use it to autocomplete fields and flag mistakes.
+- Its `version` is the Polar API version the file is written for. The CLI sends it as the `Polar-Version` header, so the file keeps meaning the same when Polar's current API version changes.
+
+Keep the line, and add it to a file that has none. Change the version only when the user asks to move the file to a newer API version.
 
 ```json
 {
-  "$schema": "https://api.polar.sh/v1/config/schema",
+  "$schema": "https://api.polar.sh/v1/config/schema?version=2027-01",
   "meters": [
     {
       "external_id": "api_calls",
@@ -188,7 +193,7 @@ The first key, `$schema`, is the address of the file's JSON Schema. Editors use 
 
 Unknown keys, comments and trailing commas are rejected. For anything not shown here, read the schema at the file's `$schema` URL rather than guessing: it lists every field, its type and the values it accepts. Then run `validate`, which also checks what the schema cannot, such as a price naming a meter that does not exist. When the organization already has resources, the entries `init` wrote are the most reliable examples.
 
-If `validate` reports `$schema` as an extra input, the CLI is older than the schema: run `polar update` and validate again.
+If `validate` reports `$schema` as an extra input, the CLI is older than this key: run `polar update` and validate again.
 
 ## Step 3: Validate, fix, show
 
