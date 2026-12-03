@@ -71,6 +71,9 @@ jobs:
             git checkout -B "$BRANCH" origin/main
           fi
 
+      - name: Copy Polar's auth.md into the skills
+        run: node "$RUNNER_TEMP/scripts/auth-md.mjs" --write
+
       - name: Collect drift signals
         id: signals
         env:
@@ -80,6 +83,7 @@ jobs:
           since=${since:-$(date -u -d '7 days ago' +%FT%TZ)}
           base=$(git -C ../polar rev-list -1 --before="$since" HEAD)
           git -C ../polar log --format='%h %s' "$base..HEAD" -- $POLAR_PATHS > "$RUNNER_TEMP/commits.txt"
+          auth_md=$([ -n "$(git status --porcelain -- skills)" ] && echo true || echo false)
 
           failed=false
           for args in "" "--cli $(command -v polar)" "--links"; do
@@ -101,6 +105,9 @@ jobs:
             else
               echo "- No drift pull request is open, so bump the version with \`bump-version.mjs\` if you change anything."
             fi
+            if [ "$auth_md" = true ]; then
+              echo "- Polar's auth.md changed, and this run copied it into \`skills/*/references/auth-*.md\`. Check that the skills still agree with it, and record the change."
+            fi
             echo
             echo "## Commits since the last review on $since"
             echo
@@ -119,8 +126,8 @@ jobs:
             fi
           } > "$RUNNER_TEMP/prompt.md"
 
-          if [ "$failed" = false ] && [ ! -s "$RUNNER_TEMP/commits.txt" ]; then
-            echo "No failing checks and no monorepo changes since $since"
+          if [ "$failed" = false ] && [ "$auth_md" = false ] && [ ! -s "$RUNNER_TEMP/commits.txt" ]; then
+            echo "No failing checks, auth.md changes or monorepo changes since $since"
             echo "review=false" >> "$GITHUB_OUTPUT"
           else
             echo "review=true" >> "$GITHUB_OUTPUT"

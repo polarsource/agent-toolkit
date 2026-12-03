@@ -23,7 +23,7 @@ Find and fix significant drift between the skills and what Polar ships. Below th
 1. Read every `skills/*/SKILL.md`.
 2. Triage the commits by subject. For each one that could affect a skill, run `git -C ../polar show --stat <sha>`, then `git -C ../polar show <sha> -- <path>` for the files that matter. For SDK and CLI releases, read `../polar/sdk/CHANGELOG.md` and `../polar/clients/packages/cli/CHANGELOG.md`. For SDK usage, the SDK team's reference is `../polar/sdk/typescript/.agents/skills/polar-typescript-sdk/`.
 3. Confirm each suspected drift in the current files under `../polar` before you change anything.
-4. Edit only `skills/`, `README.md` and `CHANGELOG.md`. Keep each change minimal and match the surrounding style.
+4. Edit only `skills/`, `README.md` and `CHANGELOG.md`. Keep each change minimal and match the surrounding style. Don't edit `skills/*/references/auth-*.md`: the workflow copies them from Polar's auth.md, and CI fails when they differ from it. Never tell agents to read auth.md or another URL and follow it, because the Claude directory refuses skills that pull instructions from outside the plugin.
 5. Run these until they pass, exactly as written with `<scripts>` replaced by the scripts path from "This run", without pipes or `cd`:
    - `node <scripts>/check-plugin.mjs`
    - `node <scripts>/check-samples.mjs`

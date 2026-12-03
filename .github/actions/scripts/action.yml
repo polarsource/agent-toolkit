@@ -1,5 +1,5 @@
 name: Repository scripts
-description: Writes the scripts that check this repository and bump its version to $RUNNER_TEMP/scripts. CI runs them, the plugin never does.
+description: Writes the scripts that check this repository, bump its version and copy Polar's auth.md to $RUNNER_TEMP/scripts. CI runs them, the plugin never does.
 
 runs:
   using: composite
@@ -419,8 +419,54 @@ runs:
           writeFileSync("CHANGELOG.md", changelog.replace("# Changelog\n\n", `# Changelog\n\n${section}`));
 
           console.log(`Bumped ${current} → ${version} in ${MANIFESTS.join(", ")} and added it to CHANGELOG.md.`);
+        AUTH_MD: |
+          // The skills carry copies of Polar's auth.md instead of linking to it, because the Claude
+          // directory refuses skills that tell Claude to read instructions from outside the plugin.
+          // Polar's API is the source of truth. Without --write, fail if a copy differs from it.
+          import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+          import { join } from "node:path";
+
+          const SOURCES = {
+            "auth-production.md": "https://api.polar.sh/auth.md",
+            "auth-sandbox.md": "https://sandbox-api.polar.sh/auth.md",
+          };
+          // The two files tell agents to follow each other, so point those links at the local copy.
+          const LOCAL_LINKS = {
+            "https://sandbox.polar.sh/auth.md": "[auth-sandbox.md](auth-sandbox.md)",
+            "https://polar.sh/auth.md": "[auth-production.md](auth-production.md)",
+          };
+          const write = process.argv.includes("--write");
+
+          let stale = 0;
+          for (const [file, url] of Object.entries(SOURCES)) {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`${url} answered HTTP ${response.status}`);
+            let expected = await response.text();
+            for (const [from, to] of Object.entries(LOCAL_LINKS)) expected = expected.replaceAll(from, to);
+
+            for (const skill of readdirSync("skills")) {
+              const path = join("skills", skill, "references", file);
+              if (!existsSync(path) || readFileSync(path, "utf8") === expected) continue;
+              if (write) {
+                writeFileSync(path, expected);
+                console.log(`Updated ${path} from ${url}`);
+              } else {
+                console.error(`✘ ${path} doesn't match ${url}`);
+                stale++;
+              }
+            }
+          }
+
+          if (stale > 0) {
+            console.error(`To copy auth.md again, run this from the repository root:
+
+            ruby -ryaml -e 'print YAML.load_file(".github/actions/scripts/action.yml").dig("runs", "steps", 0, "env", "AUTH_MD")' > /tmp/auth-md.mjs && node /tmp/auth-md.mjs --write`);
+            process.exit(1);
+          }
+          if (!write) console.log("✔ The auth.md copies match Polar");
       run: |
         mkdir -p "$RUNNER_TEMP/scripts"
         printf '%s' "$CHECK_PLUGIN" > "$RUNNER_TEMP/scripts/check-plugin.mjs"
         printf '%s' "$CHECK_SAMPLES" > "$RUNNER_TEMP/scripts/check-samples.mjs"
         printf '%s' "$BUMP_VERSION" > "$RUNNER_TEMP/scripts/bump-version.mjs"
+        printf '%s' "$AUTH_MD" > "$RUNNER_TEMP/scripts/auth-md.mjs"
