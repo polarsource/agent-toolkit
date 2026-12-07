@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6
+
+- polar-config: customer state lists the external ID of each subscription, benefit grant and meter in API 2027-01, so no separate lookup is needed
+
 ## 0.3.5
 
 - `setup-polar`, `polar-config`, `polar-integration` and `polar-testing` create the organization for a user who has none and hand it over with a claim, instead of offering sign-up as an equal choice. Sending the user to sign up is left for when they ask to do it themselves.

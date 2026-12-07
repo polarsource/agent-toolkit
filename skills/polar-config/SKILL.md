@@ -304,7 +304,7 @@ In Python: `polar.products.list(external_id=Products.pro, catalog_status="live")
 
 Keep `catalog_status: "live"`: without it the list also returns retired and drafted versions, even with `is_archived: false`.
 
-- **Compare external IDs on what Polar returns.** Subscriptions, orders and grants keep the version bought, so their Polar IDs may be old: check a plan with `subscription.product.external_id`. Customer state has only `benefit_id` and `meter_id`, so filter by `external_benefit_id` or `external_meter_id` instead.
+- **Compare external IDs on what Polar returns.** Subscriptions, orders and grants keep the version bought, so their Polar IDs may be old: check a plan with `subscription.product.external_id`. Customer state has `external_product_id` on `active_subscriptions`, `external_benefit_id` on `granted_benefits` and `external_meter_id` on `active_meters`.
 - **Custom fields.** `custom_field_data` is keyed by slug, which never changes.
 - **Checkout links.** Prefer a checkout session per purchase. For a link, keep only its URL, which publish points at the new version. Creating one takes product IDs only, so fetch the current one first.
 
