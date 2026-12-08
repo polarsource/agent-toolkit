@@ -73,6 +73,8 @@ Polar uses Stripe for payment processing, so any of [Stripe's test cards](https:
 
 Use the Polar CLI. It forwards your organization's webhook events straight to your local server: no tunnel, no public URL, and no webhook endpoint in the dashboard.
 
+**An organization you created yourself can't use these commands until the user has claimed it.** `polar webhook listen` and `polar webhook trigger`, `--dry-run` included, answer `Authentication rejected` and suggest `polar auth login`. The token is fine: webhooks are closed to you until the claim, and signing in doesn't change that. Until then, test the handler with a payload you write by hand from the SDK's webhook payload types, with the fields the handler reads, and sign it as in "Test Webhook Handler" below. After the claim, run this section as written and replace the hand-written payloads with `--dry-run` fixtures.
+
 ### Install and sign in
 
 ```bash
