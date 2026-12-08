@@ -74,46 +74,12 @@ Three rules hold in both formats:
 
 One limit also holds in both: a credits benefit covers one meter. For an allowance shared by several meters, such as 500 images a month whether standard or HD, count the allowance in the app and send only the usage beyond it as events.
 
-### TypeScript
+### The file's format
 
-Each section is a function that receives its helpers and returns the entries by key. Amounts are in the currency's major unit: `usd(29)` is $29.00. Every price in a product must list the same currencies.
+Read the reference for the format the project uses before you edit, and only that one:
 
-```ts
-import { defineConfig, eq, eur, perThousand, usd } from '@polar-sh/config'
-
-export default defineConfig({
-  meters: ({ meter }) => ({
-    api_calls: meter('API calls').where(eq('name', 'api_call')).count(),
-    tokens: meter('Output tokens')
-      .where(eq('name', 'completion'))
-      .unit('token')
-      .sum('output_tokens'),
-  }),
-  benefits: ({ flag, credits }) => ({
-    priority_support: flag('Priority support'),
-    included_calls: credits('Included API calls').meter('api_calls').units(1000),
-  }),
-  products: ({ product, free, fixed, meter }) => ({
-    free: product('Free').prices(free()).recurring('monthly'),
-    pro: product('Pro')
-      .prices(
-        fixed().amount(usd(29), eur(27)),
-        meter('api_calls')
-          .flat()
-          .amount(perThousand(usd(2)), perThousand(eur(1.9))),
-      )
-      .recurring('monthly')
-      .grants(['priority_support', 'included_calls']),
-  }),
-})
-```
-
-- **Meters** filter events with `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like`, `notLike`, `and`, `or`, then aggregate with `.count()`, or `.sum`, `.avg`, `.min`, `.max` or `.unique` of a property. `eq('name', 'api_call')` matches the event name. A config with an `events` section (a schema per event) selects events with `.on(events.api_call)` instead; follow whichever the file uses.
-- **Benefits** are `flag(name)`, a feature the app checks, or `credits(name).meter(key).units(n)`, usage included before a metered price charges. Add `.rollover()` to carry unused credits over.
-- **Products** take `.prices(...)`, then `.recurring('monthly')`, `.recurring('yearly')`, `.recurring(3, 'months')` or `.once()`, and optionally `.grants([...])`, `.trial(14, 'days')` and `.description(text)`.
-- **Prices** are `free()`, `fixed()`, `seats()`, `units()` and `meter(key)`. Tiered prices use `.graduated(...)` or `.volume(...)` with `tier()`. A product takes at most one fixed or free price, one seat-based or unit-based price, and one price per meter; anything else is a type error.
-
-The package is fully typed. For anything not shown here, read its type declarations in `node_modules` rather than guessing: a wrong helper or an unknown meter or benefit key is a type error.
+- **`polar.config.ts`:** [typescript.md](references/typescript.md). The helpers each section receives, a full example, and what meters, benefits, products and prices take.
+- **`polar.config.json`:** [json.md](references/json.md). The `$schema` line, a full example, how money is written, and the rules for each section.
 
 ### Settings
 
@@ -123,80 +89,6 @@ The package is fully typed. For anything not shown here, read its type declarati
 - **`init` and `reset` write only the settings that differ from their default**, and an empty `settings` when none do. So a short or empty section is correct: never delete the section or a line in it to tidy up, and never add a setting the user did not ask for.
 
 For the settings in each group, read the package's types in TypeScript; in JSON, read the schema at the file's `$schema` URL.
-
-### JSON
-
-The file is one object. From CLI 3.6.0, `init` starts it with a `$schema` line that names its API version: keep it, and add it to a file without one. Each section is a list, and each entry carries its `external_id`. Entries refer to each other by external ID: a benefit names its `meter`, a product lists its `benefits`.
-
-The first key is about the file, not the catalog, and `init` writes it. `$schema` is the address of the file's JSON Schema:
-
-- Editors use it to autocomplete fields and flag mistakes.
-- Its `version` is the Polar API version the file is written for. The CLI sends it as the `Polar-Version` header, so the file keeps meaning the same when Polar's current API version changes.
-
-Keep the line, and add it to a file that has none. Change the version only when the user asks to move the file to a newer API version.
-
-```json
-{
-  "$schema": "https://api.polar.sh/v1/config/schema?version=2027-01",
-  "meters": [
-    {
-      "external_id": "api_calls",
-      "name": "API calls",
-      "filter": { "conjunction": "and", "clauses": [{ "property": "name", "operator": "eq", "value": "api_call" }] },
-      "aggregation": { "func": "count" }
-    }
-  ],
-  "benefits": [
-    {
-      "external_id": "priority_support",
-      "description": "Priority support",
-      "type": "feature_flag"
-    },
-    {
-      "external_id": "included_calls",
-      "description": "1,000 API calls a month",
-      "type": "meter_credit",
-      "properties": { "meter": "api_calls", "units": 1000, "rollover": false }
-    }
-  ],
-  "products": [
-    {
-      "external_id": "free",
-      "name": "Free",
-      "recurring_interval": "month",
-      "prices": [{ "amount_type": "fixed", "price_currency": "usd", "price_amount": 0 }],
-      "benefits": []
-    },
-    {
-      "external_id": "pro",
-      "name": "Pro",
-      "recurring_interval": "month",
-      "prices": [
-        { "amount_type": "fixed", "price_currency": "usd", "price_amount": 2900 },
-        { "amount_type": "metered_unit", "price_currency": "usd", "meter": "api_calls", "unit_amount": "0.2" }
-      ],
-      "benefits": ["priority_support", "included_calls"]
-    }
-  ]
-}
-```
-
-**Money is in cents, and this is where JSON configs go wrong.** There are no helpers like `usd(29)`, so check every amount twice, and read each one back against what the user said.
-
-| Field | Written as | Example |
-| --- | --- | --- |
-| `price_amount` on a fixed price | Whole cents, a number. `0` is free. | `2900` is $29.00 |
-| `unit_amount` on a metered or tiered price | Cents per unit, a string, fractions allowed | `"0.2"` is $0.002 per call, so $2 per 1,000 |
-| `cap_amount` | Whole cents, a number | `10000` caps the charge at $100.00 |
-
-- **Meters.** In a filter clause, the `property` `name` is the event name; any other property is read from the event's metadata.
-- **Products.** Leave `recurring_interval` out for a one-time purchase. It can't change once the product exists, and a metered price needs a recurring product.
-- **Prices.** A free plan is a fixed price of `0`. A tier's `bound` is the last unit it covers, and the last tier has none.
-- **Several currencies.** Add one price object per currency. Every currency must have the same set of price types.
-
-Unknown keys, comments and trailing commas are rejected. For anything not shown here, read the schema at the file's `$schema` URL rather than guessing: it lists every field, its type and the values it accepts. Then run `validate`, which also checks what the schema cannot, such as a price naming a meter that does not exist. When the organization already has resources, the entries `init` wrote are the most reliable examples.
-
-If `validate` reports `$schema` as an extra input, the CLI is older than this key: run `polar update` and validate again.
 
 ## Step 3: Validate, fix, show
 
@@ -265,64 +157,9 @@ Deprecate with `.deprecated()` in TypeScript and `"deprecated": true` in JSON. A
 
 ## Step 5: Names for application code
 
-Application code refers to the config by external ID: the product to sell, the benefit to check, the meter to read, the event to send. A typo in one of those strings fails silently at run time.
+Application code refers to the config by external ID, never by a Polar ID: each published change gives a product, benefit or meter a new Polar ID, and a stored one goes stale.
 
-With a JSON config, generate them:
-
-```bash
-polar config types --json
-```
-
-It writes one file (`file`, with `status` `written` or `unchanged`) next to the config with the external IDs and event names as constants and types. For a Python project that is `polar_types.py`:
-
-```python
-from polar_types import Benefits, Events, Meters, Products
-
-Products.pro          # "pro"
-Events.api_call       # "api_call", from the meters' filters
-```
-
-- The language comes from the project (`pyproject.toml`, `requirements.txt`, `setup.py` or `Pipfile` means Python). Pass `--language py` when it cannot tell. Python is the only language so far; in another language, use the external IDs as plain strings.
-- `--out src/myapp/polar_types.py` puts the file elsewhere. It never replaces a file it did not write.
-- Run it again after every change to the config, and commit the file. `polar config types --check` writes nothing and fails when the file is missing or out of date; add it to CI, with the same `--out` if you used one.
-- Never edit the generated file.
-
-The API takes external IDs, and returns them, only from version 2027-01. Import the client from `polar.v2027_01` in Python or `@polar-sh/sdk/2027-01` in TypeScript, and pass the generated names where you have them, such as `external_products=[Products.pro]`.
-
-- **Without an SDK**, send the header `Polar-Version: 2027-01` with every request. Without it the API answers in its current version, which has no external IDs. The OpenAPI spec for this version is at <https://polar.sh/docs/openapi/2027-01.openapi.json>.
-- **Webhooks** have their own API version, set on the endpoint. Create the endpoint with 2027-01, or its payloads carry no external IDs.
-
-### Never store a Polar ID for something in the config
-
-Products, benefits, meters and custom fields are versioned: each published change gives one a new Polar ID; its external ID (a custom field's slug) stays the same. A stored Polar ID goes stale: a checkout with an old product ID fails with "Product is no longer sold", and an old benefit or meter ID won't match what new customers get.
-
-Never keep one in the app's code, config or env file (no `POLAR_PRODUCT_ID`) or paste in the new ID after a publish. Pass the external ID; Polar resolves it to the version on sale:
-
-| The app wants to | Pass |
-| --- | --- |
-| Sell a product | `external_products` to `checkouts.create` |
-| Change a subscription's plan | `external_product_id` to `subscriptions.update` |
-| Start a free plan or a trial without a checkout | `external_product_id` and `external_customer_id` to `subscriptions.create`, in `@polar-sh/sdk` 1.4.0 or later. The customer must already exist |
-| Check or grant a customer's benefit | `external_benefit_id` to `benefitGrants.list` or `benefitGrants.create` |
-| Read or credit a customer's meter | `external_meter_id` to `customerMeters.list` or `customerMeters.credits` |
-| Filter subscriptions, orders, checkouts or metrics by product | `external_product_id` |
-| Fetch the product, benefit or meter itself, such as the prices on a pricing page | `external_id` and `catalog_status: "live"` to `products.list`, `benefits.list` or `meters.list` |
-
-```ts
-import { createPolar } from "@polar-sh/sdk/2027-01";
-
-const polar = createPolar({ accessToken: process.env.POLAR_ACCESS_TOKEN! });
-const { items } = await polar.products.list({ external_id: "pro", catalog_status: "live" });
-const pro = items[0]; // the version on sale, or undefined when "pro" is not live
-```
-
-In Python: `polar.products.list(external_id=Products.pro, catalog_status="live").items`. The token needs a read scope, such as `products:read`.
-
-Keep `catalog_status: "live"`: without it the list also returns retired and drafted versions, even with `is_archived: false`.
-
-- **Compare external IDs on what Polar returns.** Subscriptions, orders and grants keep the version bought, so their Polar IDs may be old: check a plan with `subscription.product.external_id`. Customer state has `external_product_id` on `active_subscriptions`, `external_benefit_id` on `granted_benefits` and `external_meter_id` on `active_meters`.
-- **Custom fields.** `custom_field_data` is keyed by slug, which never changes.
-- **Checkout links.** Prefer a checkout session per purchase. For a link, keep only its URL, which publish points at the new version. Creating one takes product IDs only, so fetch the current one first.
+Before you write or change application code that calls Polar, read [application-code.md](references/application-code.md). It covers `polar config types`, which writes the external IDs and event names as constants for a JSON config, the API version that takes external IDs (2027-01), and what to pass for each call in place of a Polar ID.
 
 ## Step 6: Review and release from CI
 

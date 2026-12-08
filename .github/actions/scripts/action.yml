@@ -170,7 +170,10 @@ runs:
           }
 
           function documents() {
-            return ["README.md", ...readdirSync("skills").map((directory) => join("skills", directory, "SKILL.md"))];
+            const skills = readdirSync("skills", { recursive: true })
+              .filter((file) => file.endsWith(".md") && !basename(file).startsWith("auth-"))
+              .map((file) => join("skills", file));
+            return ["README.md", ...skills];
           }
 
           function cliCommands() {
@@ -312,7 +315,9 @@ runs:
             return blocks;
           }
 
-          const documents = readdirSync("skills").map((skill) => join("skills", skill, "SKILL.md"));
+          const documents = readdirSync("skills", { recursive: true })
+            .filter((file) => file.endsWith(".md"))
+            .map((file) => join("skills", file));
           const blocks = documents.flatMap(codeBlocks);
           const checked = blocks.filter((block) => USES_SDK.test(block.code) && !ELIDED.test(block.code));
           const client = checked.find((block) => CLIENT.test(block.code));
