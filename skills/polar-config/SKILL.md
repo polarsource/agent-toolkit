@@ -1,7 +1,7 @@
 ---
 name: polar-config
 description: |
-  Manage a Polar catalog as code with a billing config file (polar.config.ts or polar.config.json) and the "polar config" commands of the Polar CLI. Use this skill whenever the user wants to: (1) create or edit a Polar billing config; (2) add or change meters, benefits, products or prices in it; (3) write the config from their app's pricing; (4) check what would change, save it to the draft or publish it with polar config validate, draft or publish; (5) fix an issue those commands report; (6) retire a meter, benefit or product with deprecated and polar config prune; (7) generate the config's names for application code with polar config generate. To run these commands from CI, use the polar-config-ci skill.
+  Manage a Polar catalog as code with a billing config file (polar.config.ts or polar.config.json) and the "polar config" commands of the Polar CLI. Use this skill whenever the user wants to: (1) create or edit a Polar billing config; (2) add or change meters, benefits, products or prices in it; (3) write the config from their app's pricing; (4) check what would change, save it to the draft or publish it with polar config validate, draft or publish; (5) fix an issue those commands report; (6) retire a meter, benefit or product with deprecated and polar config prune; (7) generate the config's names for application code with polar config types. To run these commands from CI, use the polar-config-ci skill.
 ---
 
 # Polar billing config
@@ -40,7 +40,7 @@ The commands in this skill need the Polar CLI: `npm install -g @polar-sh/cli`.
 
 ```bash
 polar auth whoami --json
-polar config init --sandbox --json
+polar config init --json
 ```
 
 `whoami` returns the active `organization`, with its `slug` and `environment`, and the signed-in `environments`. When the account has several organizations, run `polar auth org <slug>` once to make one active for every command; `--org <slug>` overrides it for a single command. The config file does not record which organization it belongs to, so before `draft` or `publish` check that `whoami` shows the right one, and ask the user when you cannot tell.
@@ -265,7 +265,7 @@ Application code refers to the config by external ID: the product to sell, the b
 With a JSON config, generate them:
 
 ```bash
-polar config generate --json
+polar config types --json
 ```
 
 It writes one file (`file`, with `status` `written` or `unchanged`) next to the config with the external IDs and event names as constants and types. For a Python project that is `polar_types.py`:
@@ -279,7 +279,7 @@ Events.api_call       # "api_call", from the meters' filters
 
 - The language comes from the project (`pyproject.toml`, `requirements.txt`, `setup.py` or `Pipfile` means Python). Pass `--language py` when it cannot tell. Python is the only language so far; in another language, use the external IDs as plain strings.
 - `--out src/myapp/polar_types.py` puts the file elsewhere. It never replaces a file it did not write.
-- Run it again after every change to the config, and commit the file. `polar config generate --check` writes nothing and fails when the file is missing or out of date; add it to CI, with the same `--out` if you used one.
+- Run it again after every change to the config, and commit the file. `polar config types --check` writes nothing and fails when the file is missing or out of date; add it to CI, with the same `--out` if you used one.
 - Never edit the generated file.
 
 The API takes external IDs directly from version 2027-01. Import the client from `polar.v2027_01` in Python or `@polar-sh/sdk/2027-01` in TypeScript, and pass the generated names where you have them, such as `external_products=[Products.pro]`.
