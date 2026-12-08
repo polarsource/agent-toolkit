@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.7
+
+- `polar-config` uses `polar config types`, the new name of `polar config generate`, and no longer passes `--sandbox` to `polar config init`. Both need Polar CLI 3.6.0 or later.
+- `polar-config` describes the `$schema` line of a JSON config and points to the JSON Schema for fields the skill does not list.
+- `polar-config` lets an agent carry on without asking before each command when the user has already approved the change and said not to wait.
+- `polar-config` says how to pick up an organization an earlier agent session created and that is not claimed yet, where to keep its credentials, and that the access token lasts one hour.
+- `polar-config` says that `polar config init` publishes the existing catalog as `v1`, and what it does when the config file already exists.
+- `polar-config` says that external IDs need API version 2027-01, on requests without an SDK (`Polar-Version` header) and on the webhook endpoint.
+- `polar-config` says that a credits benefit covers one meter, and how to handle an allowance shared by several.
+- `polar-config` says which email addresses a test checkout accepts.
+- `setup-polar` lists the same webhook events for a deployed endpoint as the handler `polar-integration` writes.
+
 ## 0.3.6
 
 - polar-config: customer state lists the external ID of each subscription, benefit grant and meter in API 2027-01, so no separate lookup is needed

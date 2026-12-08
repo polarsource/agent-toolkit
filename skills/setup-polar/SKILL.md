@@ -138,7 +138,7 @@ Start the dev server, then follow `polar-testing` ("Local Webhook Testing") to f
 3. Start `polar webhook listen <port>/<webhook-path>` in the background, using the path from the route generated in Step 6. Pass `--org <id from Step 4>` if the account has several organizations.
 4. Run `polar webhook trigger order.paid --json`. Success is exit 0 with a 2xx `delivery.status`. On a failure it exits with status 1, and `delivery.body` or `delivery.failure` says why; fix the handler and repeat. If there is no `delivery`, check the `listen` output.
 
-When deploying, create a webhook endpoint for the public URL in the dashboard (Settings → Webhooks) or with MCP (`url`, `format: "raw"` and the `events`: `order.paid`, `subscription.created` and `subscription.canceled`). Use that endpoint's secret as `POLAR_WEBHOOK_SECRET` in the deployed environment. The MCP response contains the secret, so tell the user where to copy it rather than repeating it.
+When deploying, create a webhook endpoint for the public URL in the dashboard (Settings → Webhooks) or with MCP (`url`, `format: "raw"` and the `events` the handler from Step 6 handles: `order.paid`, `subscription.active`, `subscription.canceled`, `subscription.uncanceled` and `subscription.revoked`). Use that endpoint's secret as `POLAR_WEBHOOK_SECRET` in the deployed environment. The MCP response contains the secret, so tell the user where to copy it rather than repeating it.
 
 ### Step 8: Test the Integration
 
