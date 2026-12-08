@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.8
+
+- `polar-config` covers the meter cycle of a product (`.meterCycle(...)` in TypeScript, `meter_interval` in JSON) and metadata on meters, benefits and products.
+- `setup-polar`, `polar-config` and `polar-testing` say what an organization that is not claimed yet cannot reach: customers, orders, subscriptions, customer sessions, webhooks and reading events answer `401 Unauthorized`, and `polar webhook listen` and `polar webhook trigger` wait for the claim. `polar-testing` says how to test a webhook handler before the claim with a payload you sign yourself.
+- `polar-config` keeps the TypeScript format, the JSON format and the names for application code in reference files (`references/typescript.md`, `references/json.md`, `references/application-code.md`), so the skill loads in full in clients that cut off long skills.
+- The bundled `auth.md` copies match the ones Polar serves again.
+
 ## 0.3.7
 
 - `polar-config` uses `polar config types`, the new name of `polar config generate`, and no longer passes `--sandbox` to `polar config init`. Both need Polar CLI 3.6.0 or later.
