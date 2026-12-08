@@ -40,7 +40,7 @@ The commands in this skill need the Polar CLI: `npm install -g @polar-sh/cli`.
 
 ```bash
 polar auth whoami --json
-polar config init --sandbox --json
+polar config init --json
 ```
 
 `whoami` returns the active `organization`, with its `slug` and `environment`, and the signed-in `environments`. When the account has several organizations, run `polar auth org <slug>` once to make one active for every command; `--org <slug>` overrides it for a single command. The config file does not record which organization it belongs to, so before `draft` or `publish` check that `whoami` shows the right one, and ask the user when you cannot tell.
