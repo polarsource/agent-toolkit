@@ -25,6 +25,7 @@ You do the engineering: write the file, run the commands, fix what they report. 
 - Pass `--json` to every `polar` command you run, and read its fields, not its text. Each step below lists them. Tell the user the result in your own words, with amounts as money: `price_amount: 2500` is $25.00, and a metered `unit_amount` is in cents too.
 - `validate` changes nothing. Run it as often as you need.
 - `init`, `draft`, `publish` and `disable` change the organization. Run each only after the user has said yes to what it will do.
+- A user who asked for the change and told you to go ahead without them has already said yes to what they asked for. Run the commands, then report what each one did. Still stop for anything they did not ask for, such as a removal or a price change `validate` reports that was not in the request.
 - Work in sandbox until the user asks for production.
 
 ## Step 1: Find the config
@@ -35,6 +36,7 @@ If there is none, `init` writes it from the organization's existing meters, bene
 
 - It turns on config for the organization. From then on products and benefits are edited in the file, not in the dashboard. `disable` undoes this, but only until a second catalog version is published.
 - Existing meters, benefits and products without an external ID get one. The config refers to them by that ID from then on.
+- The existing products and benefits are published as the first catalog version, `v1`, unless one is already live. Nothing a customer sees changes. `validate` then shows `live` as `v1`, and a `publish` right after `init` returns `published: false` because there is no draft yet.
 
 The commands in this skill need the Polar CLI: `npm install -g @polar-sh/cli`.
 
@@ -48,11 +50,12 @@ polar config init --json
 If the CLI is not signed in, and the user has not already told you in `setup-polar`, ask whether they have a Polar organization:
 
 - **They have one.** They run `polar auth login --sandbox`, which opens a browser.
-- **They don't.** Create it yourself, so they don't have to sign up first. Polar supports the auth.md spec: follow [auth-sandbox.md](references/auth-sandbox.md) for sandbox or [auth-production.md](references/auth-production.md) for production, sign up on your own, ask what to call the organization and create it with `POST /v1/organizations/` (a `name` and a `slug`). Then run this skill's commands with your access token: `POLAR_ACCESS_TOKEN=<access token> POLAR_ENVIRONMENT=sandbox polar config init --json`. Once the catalog is in place, hand the organization over with a claim: ask for the email address the user will sign in with, and put the full `verification_uri` and the `user_code` in your reply, copied exactly. After the claim, use the access token it returns; the old one stops working. Until the claim succeeds the user can't open the organization in the dashboard, so don't give them a dashboard link before then. Only if they ask to create it themselves, send them to <https://sandbox.polar.sh/start>, then they run `polar auth login --sandbox`.
+- **An earlier session created it and it is not claimed yet.** Look in the project for the credentials that session saved: a file holding an `identity_assertion` and a `claim_token`. Get an access token from the assertion (Step 3 of [auth-sandbox.md](references/auth-sandbox.md) or [auth-production.md](references/auth-production.md)) and carry on with it. Don't sign up again: a new identity can't reach the first one's organization.
+- **They don't.** Create it yourself, so they don't have to sign up first. Polar supports the auth.md spec: follow [auth-sandbox.md](references/auth-sandbox.md) for sandbox or [auth-production.md](references/auth-production.md) for production, sign up on your own, ask what to call the organization and create it with `POST /v1/organizations/` (a `name` and a `slug`). Then run this skill's commands with your access token: `POLAR_ACCESS_TOKEN=<access token> POLAR_ENVIRONMENT=sandbox polar config init --json`. The token lasts one hour: when a command says it was rejected, get a new one from the same `identity_assertion`, don't run `polar auth login`. Save the `identity_assertion` and the `claim_token` in a file in the project that git ignores, and tell the user where it is: a later session needs them to carry on, and the claim needs the token. Once the catalog is in place, hand the organization over with a claim: ask for the email address the user will sign in with, and put the full `verification_uri` and the `user_code` in your reply, copied exactly. After the claim, use the access token it returns; the old one stops working. Until the claim succeeds the user can't open the organization in the dashboard, so don't give them a dashboard link before then. Only if they ask to create it themselves, send them to <https://sandbox.polar.sh/start>, then they run `polar auth login --sandbox`.
 
 `init` picks the format from the nearest project file: TypeScript with a `package.json`, JSON with a `pyproject.toml` or with neither. Pass `--format ts` or `--format json` to choose. For TypeScript it also installs the package the config imports.
 
-`init` fails with "already exists" when the config file is there. Don't work around it: the file is the config, go to Step 2.
+When the config file is already there, `init` never overwrites it. For an organization with no catalog and config still off, it turns config on and saves the file to the draft (`status` is `kept`). Otherwise it fails with "already exists". Don't work around it: the file is the config, go to Step 2.
 
 Read the result:
 
@@ -68,6 +71,8 @@ Three rules hold in both formats:
 - **The external ID is the identity.** It is the key in TypeScript and the `external_id` field in JSON, and it is how Polar matches an entry to an existing resource. Changing it removes the old resource and creates a new one, so never rename one. To change what customers see, change the name.
 - **External IDs** start with a letter or digit and contain only letters, digits, `.`, `_`, `:` and `-`. Prefer snake_case: it stays a valid name in generated code.
 - **A section you leave out is left alone. A products section you include is the whole catalog:** an entry missing from a section you include is left out of the next catalog version, and `"products": []` takes every product off sale. `validate` lists these as `removed`, with `reason: "missing"`. Nothing is deleted on Polar and customers keep what they have, but treat every removal `validate` reports as something the user must have asked for. The same holds inside `settings`: see Settings below.
+
+One limit also holds in both: a credits benefit covers one meter. For an allowance shared by several meters, such as 500 images a month whether standard or HD, count the allowance in the app and send only the usage beyond it as events.
 
 ### TypeScript
 
@@ -214,7 +219,7 @@ When an existing product, benefit or meter is updated, publishing gives it a new
 
 ## Step 4: Draft, then publish
 
-Ask before each command. `--confirm` skips the CLI's own question, which a shell without a terminal cannot answer, so the user's yes to you is the confirmation.
+Ask before each command, unless the user already said yes to this change and told you not to wait for them (Who decides what). `--confirm` skips the CLI's own question, which a shell without a terminal cannot answer, so the user's yes to you is the confirmation.
 
 ```bash
 polar config draft --confirm --json
@@ -282,7 +287,10 @@ Events.api_call       # "api_call", from the meters' filters
 - Run it again after every change to the config, and commit the file. `polar config types --check` writes nothing and fails when the file is missing or out of date; add it to CI, with the same `--out` if you used one.
 - Never edit the generated file.
 
-The API takes external IDs directly from version 2027-01. Import the client from `polar.v2027_01` in Python or `@polar-sh/sdk/2027-01` in TypeScript, and pass the generated names where you have them, such as `external_products=[Products.pro]`.
+The API takes external IDs, and returns them, only from version 2027-01. Import the client from `polar.v2027_01` in Python or `@polar-sh/sdk/2027-01` in TypeScript, and pass the generated names where you have them, such as `external_products=[Products.pro]`.
+
+- **Without an SDK**, send the header `Polar-Version: 2027-01` with every request. Without it the API answers in its current version, which has no external IDs. The OpenAPI spec for this version is at <https://polar.sh/docs/openapi/2027-01.openapi.json>.
+- **Webhooks** have their own API version, set on the endpoint. Create the endpoint with 2027-01, or its payloads carry no external IDs.
 
 ### Never store a Polar ID for something in the config
 
@@ -323,3 +331,5 @@ Once the config is in the repository, CI can show every pricing change on its pu
 ## After the catalog is live
 
 To sell the products, hand off to `polar-integration` for the Checkout, Customer Portal and Webhooks endpoints, following "Projects with a billing config" in its Checkout recipe so the app sells by external ID, and to `polar-testing` to try them in sandbox. `polar-integration` is written for TypeScript; in another language, build the same endpoints from the SDK docs and the [API reference](https://polar.sh/docs/api-reference), with the external IDs from Step 5.
+
+In a test checkout, use a customer email on a domain that can receive mail. Polar rejects `@example.com` and made-up domains.
