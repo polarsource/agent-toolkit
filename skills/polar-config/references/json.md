@@ -65,6 +65,8 @@ Keep the line, and add it to a file that has none. Change the version only when 
 
 - **Meters.** In a filter clause, the `property` `name` is the event name; any other property is read from the event's metadata.
 - **Products.** Leave `recurring_interval` out for a one-time purchase. It can't change once the product exists, and a metered price needs a recurring product.
+- **Meter cycle.** A recurring product bills usage once per billing period. For a shorter cycle, such as monthly usage on a yearly plan, set `"meter_interval": "month"` on the product (`day`, `week`, `month` or `year`, with an optional `meter_interval_count`): usage is invoiced, meters reset and credits are granted on that cycle. It must divide the billing period evenly.
+- **Metadata.** `"metadata": { "plan": "pro", "monthly_images": 500 }` on a meter, benefit or product stores values the app reads back from the API as `metadata`: up to 50 strings, numbers or booleans.
 - **Prices.** A free plan is a fixed price of `0`. A tier's `bound` is the last unit it covers, and the last tier has none.
 - **Several currencies.** Add one price object per currency. Every currency must have the same set of price types.
 
