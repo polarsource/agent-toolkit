@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.10
+
+- The plugin icon is 1024×1024, the largest logo OpenAI accepts. It was 2391×2391.
+
 ## 0.3.9
 
 - polar-integration: the customer session `member_id` note no longer says it needs `member_model_enabled`, and says it defaults to the owner member for team customers too.
