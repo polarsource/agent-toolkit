@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.9
+
+- polar-integration: the customer session `member_id` note no longer says it needs `member_model_enabled`, and says it defaults to the owner member for team customers too.
+
 ## 0.3.8
 
 - `polar-config` covers the meter cycle of a product (`.meterCycle(...)` in TypeScript, `meter_interval` in JSON) and metadata on meters, benefits and products.
