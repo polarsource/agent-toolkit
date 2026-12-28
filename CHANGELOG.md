@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.11
+
+- setup-polar: a webhook endpoint's signing secret is shown only when it is created or reset, so save it then
+
 ## 0.3.10
 
 - The plugin icon is 1024×1024, the largest logo OpenAI accepts. It was 2391×2391.
