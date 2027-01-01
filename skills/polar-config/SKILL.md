@@ -55,7 +55,7 @@ If the CLI is not signed in, and the user has not already told you in `setup-pol
 
 `init` picks the format from the nearest project file: TypeScript with a `package.json`, JSON with a `pyproject.toml` or with neither. Pass `--format ts` or `--format json` to choose. For TypeScript it also installs the package the config imports.
 
-When the config file is already there, `init` never overwrites it. For an organization with no catalog and config still off, it turns config on and saves the file to the draft (`status` is `kept`). Otherwise it fails with "already exists". Don't work around it: the file is the config, go to Step 2.
+When the config file is already there, `init` never overwrites it. For an organization with no catalog and config still off, it turns config on and saves the file to the draft (`status` is `kept`). When config is already on, it fails with "already exists". Don't work around it: the file is the config, go to Step 2. When config is off and the organization already has a catalog, it fails with "already exists" too: ask the user before you move the file aside, run `init` to import that catalog into a new file and bring the old file's changes over.
 
 Read the result:
 
@@ -130,7 +130,7 @@ Their output says what happened; no need to validate again to confirm:
 
 `publish` needs the owner or admin role. If it says "You don't have permission to publish the catalog", tell the user an owner or admin has to publish.
 
-`validate`, `draft` and `publish` read the organization's catalogs first, which needs the `catalogs:read` scope, and `publish` also needs `catalogs:write`. If a command fails because one of them is missing, the login predates these scopes: ask the user to run `polar auth login` again. With an access token, the token needs that scope.
+`validate`, `draft` and `publish` read the organization's catalogs first, which needs the `catalogs:read` scope, and `publish` also needs `catalogs:write`. If a command fails because one of them is missing, the login predates these scopes: ask the user to run `polar auth login --sandbox --new-session` (or `--production`). Without `--new-session` the CLI keeps the saved session and its scopes. Signing in again can change the active organization, so check `polar auth whoami --json` afterwards. With an access token, the token needs that scope.
 
 Between `draft` and `publish`, four things look wrong and are not:
 
@@ -141,7 +141,7 @@ Between `draft` and `publish`, four things look wrong and are not:
 
 `publish` ships the draft, not the file. Before publishing, run `validate` and publish only when `draft.drift` is `[]`. If it lists changes, the file changed after the last `draft`: run `draft` again first. If the user took a change back after it was drafted, it shows up there too: say so and show them; do not publish over it.
 
-When the user asks for production, a separate organization with its own catalog, have them run `polar auth login --production`, check `polar auth whoami --json`, then repeat Steps 3 and 4 with the same file.
+When the user asks for production, a separate organization with its own catalog, have them run `polar auth login --production` and check `polar auth whoami --json`. Config is turned on for each organization separately, and `validate` and `draft` fail with "Config is not enabled" until it is, so run `polar config init --json` there first, with the same file in place (Step 1). Then repeat Steps 3 and 4 with the same file.
 
 ## Changing and retiring
 
@@ -150,7 +150,7 @@ When the user asks for production, a separate organization with its own catalog,
 | Rename what customers see | Change the name. Keep the key. |
 | Change a price | Edit it, draft and publish. Existing subscribers keep their price. |
 | Stop selling a product | Mark it deprecated, draft and publish. Don't delete the entry: a product with active subscriptions that is missing from the file is an error. |
-| Change what a meter counts | Polar rejects a change to the filter or aggregation of a meter that has billed usage. Add a new meter under a new key and deprecate the old one. |
+| Change what a meter counts | Change the filter or aggregation, draft and publish. Keep the key: Polar creates a new version of the meter under the same external ID. The old version keeps counting for the customers who have it, and what they were billed doesn't change. |
 | Clean up the file | Run `polar config prune --confirm --json`. It removes deprecated entries nothing uses any more and changes nothing on Polar. `entries` lists every deprecated one with its `customers_count` and `referenced_by`; `removed` says whether the file changed. |
 
 Deprecate with `.deprecated()` in TypeScript and `"deprecated": true` in JSON. A deprecated entry stays for the customers who have it, and nothing new can use it. A live product cannot grant a deprecated benefit: take the benefit out of the product's list first.
